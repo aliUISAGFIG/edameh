@@ -1,5 +1,6 @@
 package de.edameh.common.exceptions;
 
+import de.edameh.anzeige.exception.AnzeigeEingabeException;
 import de.edameh.auth.exception.EmailBereitsRegistriertException;
 import de.edameh.auth.exception.PasswortBestaetigungException;
 import de.edameh.auth.exception.UngueltigeAnmeldedatenException;
@@ -108,7 +109,8 @@ public class GlobalExceptionHandler {
         return fehler(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", exception.getMessage(), request, Map.of());
     }
 
-    @ExceptionHandler(DataIntegrityViolationException.class) //این Exception معمولاً وقتی اتفاق می‌افته که عملیات دیتابیس یکی از محدودیت‌هاش رو نقض کنه
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    //این Exception معمولاً وقتی اتفاق می‌افته که عملیات دیتابیس یکی از محدودیت‌هاش رو نقض کنه
     public ResponseEntity<ApiFehlerResponse> datenbankFehler(
             DataIntegrityViolationException exception,
             HttpServletRequest request
@@ -154,6 +156,23 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(AnzeigeEingabeException.class)
+    public ResponseEntity<ApiFehlerResponse> anzeigeEingabeFehler(
+
+            HttpServletRequest request,
+            AnzeigeEingabeException exception
+    ) {
+
+        return fehler(
+                HttpStatus.BAD_REQUEST,
+                "VALIDATION_ERROR",
+                exception.getMessage(),
+                request,
+                exception.getFieldErrors()
+        );
+
+
+    }
 
 
     private ResponseEntity<ApiFehlerResponse> fehler(
