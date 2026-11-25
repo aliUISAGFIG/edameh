@@ -39,7 +39,10 @@ public record AnzeigeErstellenRequest(
 
         @NotEmpty
         @Size(max = 10)
-        Set<@NotNull @Positive Long> technologieIds
+        Set<@NotNull @Positive Long> technologieIds,
+
+        @Null(message = "Der Eigentümer wird aus der Session bestimmt.")
+        Long eigentuemerId
 
 ) {
 }

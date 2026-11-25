@@ -49,8 +49,8 @@ public class RegistrierungParallelIntegrationTest extends AbstractPostgresIntegr
                 }
                 """.formatted(email);
 
-        Cookie csrfA = csrfCookie();
-        Cookie csrfB = csrfCookie();
+        Cookie csrfA = csrfCookieMaker();
+        Cookie csrfB = csrfCookieMaker();
 
         ExecutorService executor = Executors.newFixedThreadPool(2);
 
@@ -158,7 +158,7 @@ public class RegistrierungParallelIntegrationTest extends AbstractPostgresIntegr
         };
     }
 
-    private Cookie csrfCookie() throws Exception {
+    private Cookie csrfCookieMaker() throws Exception {
         MvcResult mvcResult = mvc.perform(get("/api/csrf"))
                 .andExpect(status().isOk())
                 .andReturn();

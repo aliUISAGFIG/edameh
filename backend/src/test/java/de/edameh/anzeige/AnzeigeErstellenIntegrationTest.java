@@ -1,6 +1,7 @@
 package de.edameh.anzeige;
 
 import de.edameh.auth.AbstractPostgresIntegrationTest;
+import de.edameh.benutzer.repository.BenutzerRepository;
 import de.edameh.kategorie.repository.KategorieRepository;
 import de.edameh.technologie.repository.TechnologieRepository;
 import jakarta.servlet.http.Cookie;
@@ -35,6 +36,9 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private BenutzerRepository benutzerRepository;
 
     @Test
     void angemeldeterBenutzerKannAnzeigeErstellen() throws Exception {
@@ -303,6 +307,62 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
 
         assertNotNull(session);
         return session;
+    }
+
+
+    @Test
+    void fremdeEigentuemerIdWirdAbgelehnt() throws Exception {
+
+        // بخش اول: دو کاربر واقعی در دیتابیس آزمایشی می‌سازیم.
+        String opferEmail =
+                "opfer-" + UUID.randomUUID() + "@example.com";
+
+        registriereBenutzer(opferEmail);
+
+        Long opferId = benutzerRepository
+                .findByeMailIgnoreCase(opferEmail)
+                .orElseThrow()
+                .getId();
+
+        String angreiferEmail =
+                "angreifer-" + UUID.randomUUID() + "@example.com";
+
+        MockHttpSession angreiferSession =
+                registriereBenutzer(angreiferEmail);
+
+        Cookie csrf = holeCsrfCookie(angreiferSession);
+
+        // بخش دوم: شناسه‌های معتبر دسته‌بندی و فناوری را می‌گیریم.
+        Long kategorieId = kategorieRepository
+                .findAllByOrderByNameAsc().getFirst().getId();
+
+        Long technologieId = technologieRepository
+                .findAllByOrderByNameAsc().getFirst().getId();
+
+        // بخش سوم: شناسه‌ی مالک دیگری را به JSON اضافه می‌کنیم.
+        String json = anzeigeJson(
+                kategorieId,
+                technologieId,
+                "\"Dortmund\""
+        ).replace(
+                "\"titel\":",
+                "\"eigentuemerId\": " + opferId + ", \"titel\":"
+        );
+
+        // بخش چهارم: درخواست را با Session شخص حمله‌کننده می‌فرستیم.
+        mvc.perform(
+                        post("/api/anzeigen")
+                                .session(angreiferSession)
+                                .cookie(csrf)
+                                .header("X-XSRF-TOKEN", csrf.getValue())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json)
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.fieldErrors.eigentuemerId")
+                        .exists());
     }
 
     //Hilfer Methode

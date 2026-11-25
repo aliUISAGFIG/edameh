@@ -8,6 +8,7 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -51,7 +52,7 @@ public class Anzeige {
     @Column(name = "projektstand", nullable = false, length = 40)
     private Projektstand projektstand;
 
-
+    @BatchSize(size = 50)
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "anzeige_arbeitsweisen", //می‌گه این مقادیر در کدوم جدول ذخیره بشن و با anzeige_id <-> id به هم وصل ان.
             joinColumns = @JoinColumn(name = "anzeige_id", nullable = false))
@@ -73,6 +74,7 @@ public class Anzeige {
     private Anzeigenstatus status = Anzeigenstatus.ACTIVE;
 
 
+    @BatchSize(size = 50)
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "anzeige_technologien",
             joinColumns = @JoinColumn(name = "anzeige_id", nullable = false),

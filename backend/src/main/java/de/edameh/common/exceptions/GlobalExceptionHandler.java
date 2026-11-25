@@ -16,6 +16,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
@@ -173,7 +174,23 @@ public class GlobalExceptionHandler {
 
 
     }
+    //این برای زمانی است که اسپرینگ تایپ ورودی رو نتونه تبدیل کنه
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiFehlerResponse> ungueltigerParameter(
+            MethodArgumentTypeMismatchException exception,
+            HttpServletRequest request
+    ) {
+        String feld = exception.getName();
+        String meldung = "Ungültiger Wert für den Parameter '" + feld + "'.";
 
+        return fehler(
+                HttpStatus.BAD_REQUEST,
+                "VALIDATION_ERROR",
+                meldung,
+                request,
+                Map.of(feld, meldung)
+        );
+    }
 
     private ResponseEntity<ApiFehlerResponse> fehler(
             HttpStatusCode status,
