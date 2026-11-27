@@ -126,7 +126,7 @@ public class AnzeigeListeIntegrationTest extends AbstractPostgresIntegrationTest
     @Transactional
     void mehrereTechnologienMuessenAlleVorhandenSein() throws Exception {
 
-        // صاحب آگهی و اطلاعات کاتالوگ را آماده می‌کنیم.
+
         Benutzer eigentuemer = benutzerRepository.saveAndFlush(
                 new Benutzer(
                         "filter-" + UUID.randomUUID() + "@example.com",

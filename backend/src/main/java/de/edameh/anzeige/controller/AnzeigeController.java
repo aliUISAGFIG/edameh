@@ -1,12 +1,10 @@
 package de.edameh.anzeige.controller;
 
+import de.edameh.anzeige.domain.Anzeigenstatus;
 import de.edameh.anzeige.domain.Arbeitsweise;
-import de.edameh.anzeige.dto.AnzeigeErstellenRequest;
-import de.edameh.anzeige.dto.AnzeigeErstelltResponse;
-import de.edameh.anzeige.dto.AnzeigeFilter;
+import de.edameh.anzeige.dto.*;
 import de.edameh.anzeige.service.AnzeigeService;
 import de.edameh.auth.security.AngemeldeterBenutzer;
-import de.edameh.anzeige.dto.AnzeigenSeiteResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import jakarta.validation.Valid;
@@ -15,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
 
@@ -27,14 +26,14 @@ public class AnzeigeController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public AnzeigeErstelltResponse anzeigeerstellen (
+    public AnzeigeErstelltResponse anzeigeerstellen(
             @Valid @RequestBody AnzeigeErstellenRequest request,
             @AuthenticationPrincipal AngemeldeterBenutzer benutzer
-            ){
+    ) {
 
-        if (benutzer == null){
+        if (benutzer == null) {
             throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED ,
+                    HttpStatus.UNAUTHORIZED,
                     "Anmeldung erforderlich."
             );
         }
@@ -44,7 +43,7 @@ public class AnzeigeController {
     }
 
     @GetMapping
-    public AnzeigenSeiteResponse oeffentlicheAnzeigen(
+    public AnzeigenSeiteResponse<AnzeigeListenEintragResponse> oeffentlicheAnzeigen(
             @AuthenticationPrincipal AngemeldeterBenutzer benutzer,
             @RequestParam(required = false) String suchbegriff,
             @RequestParam(required = false) Long kategorieId,
@@ -53,7 +52,7 @@ public class AnzeigeController {
             @RequestParam(required = false) Arbeitsweise arbeitsweise,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "erstelltAm,desc") String sort){
+            @RequestParam(defaultValue = "erstelltAm,desc") String sort) {
 
         // Gäste haben keine Benutzer-ID.
         Long benutzerId = benutzer == null ? null : benutzer.id();
@@ -65,10 +64,43 @@ public class AnzeigeController {
                 standort,
                 arbeitsweise
         );
-        
-        return anzeigeService.oeffentlicheAnzeigen(benutzerId , filter,  page , size , sort);
+
+        return anzeigeService.oeffentlicheAnzeigen(benutzerId, filter, page, size, sort);
 
 
     }
-    
+
+    @GetMapping("/{id:[0-9]+}")
+    public AnzeigeDetailsResponse anzeigeDetails(
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal AngemeldeterBenutzer benutzer
+    ) {
+
+        Long benutzerId = benutzer == null ? null : benutzer.id();
+
+        return anzeigeService.anzeigeDetails(id, benutzerId);
+    }
+
+
+    @GetMapping("/meine")
+    public AnzeigenSeiteResponse<MeineAnzeigeListenEintragResponse> meineAnzeigen(
+            @AuthenticationPrincipal AngemeldeterBenutzer benutzer,
+            @RequestParam(required = false) Anzeigenstatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "erstelltAm,desc") String sort
+    ) {
+
+        if (benutzer == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Anmeldung erforderlich."
+            );
+
+        }
+
+        return anzeigeService.meineAnzeigen(benutzer.id(), status, page, size, sort);
+
+    }
+
 }

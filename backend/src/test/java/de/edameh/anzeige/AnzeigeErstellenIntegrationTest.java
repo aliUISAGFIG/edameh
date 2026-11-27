@@ -276,38 +276,7 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
                 .andExpect(status().isForbidden());
     }
 
-    //Hilfer Methode
-    private MockHttpSession registriereBenutzer(String email)
-            throws Exception {
 
-
-        Cookie csrf = holeCsrfCookie(null);
-
-        String json = """
-                {
-                  "eMail": "%s",
-                  "anzeigename": "AnzeigeTester",
-                  "passwort": "TestPasswort123",
-                  "passwortBestaetigung": "TestPasswort123"
-                }
-                """.formatted(email);
-
-        MvcResult result = mvc.perform(
-                        post("/api/registrierung")
-                                .cookie(csrf)
-                                .header("X-XSRF-TOKEN", csrf.getValue())
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(json)
-                )
-                .andExpect(status().isCreated())
-                .andReturn();
-
-        MockHttpSession session =
-                (MockHttpSession) result.getRequest().getSession(false);
-
-        assertNotNull(session);
-        return session;
-    }
 
 
     @Test
@@ -381,6 +350,38 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
 
         assertNotNull(cookie);
         return cookie;
+    }
+    //Hilfer Methode
+    private MockHttpSession registriereBenutzer(String email)
+            throws Exception {
+
+
+        Cookie csrf = holeCsrfCookie(null);
+
+        String json = """
+                {
+                  "eMail": "%s",
+                  "anzeigename": "AnzeigeTester",
+                  "passwort": "TestPasswort123",
+                  "passwortBestaetigung": "TestPasswort123"
+                }
+                """.formatted(email);
+
+        MvcResult result = mvc.perform(
+                        post("/api/registrierung")
+                                .cookie(csrf)
+                                .header("X-XSRF-TOKEN", csrf.getValue())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json)
+                )
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        MockHttpSession session =
+                (MockHttpSession) result.getRequest().getSession(false);
+
+        assertNotNull(session);
+        return session;
     }
 
     //Hilfer Methode

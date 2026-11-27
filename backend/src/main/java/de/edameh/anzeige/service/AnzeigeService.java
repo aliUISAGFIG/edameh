@@ -2,6 +2,7 @@ package de.edameh.anzeige.service;
 
 
 import de.edameh.anzeige.domain.Anzeige;
+import de.edameh.anzeige.domain.Anzeigenstatus;
 import de.edameh.anzeige.domain.Arbeitsweise;
 import de.edameh.anzeige.dto.*;
 import de.edameh.anzeige.exception.AnzeigeEingabeException;
@@ -13,7 +14,6 @@ import de.edameh.kategorie.domain.Kategorie;
 import de.edameh.kategorie.repository.KategorieRepository;
 import de.edameh.technologie.domain.Technologie;
 import de.edameh.technologie.repository.TechnologieRepository;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,13 +21,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import de.edameh.kategorie.dto.KategorieResponse;
 import de.edameh.technologie.dto.TechnologieResponse;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
 import java.util.Comparator;
-
 import java.util.List;
 import java.util.Set;
 
@@ -38,8 +36,7 @@ public class AnzeigeService {
     private final BenutzerRepository benutzerRepository;
     private final KategorieRepository kategorieRepository;
     private final TechnologieRepository technologieRepository;
-    private final  AnzeigeRepository anzeigeRepository;
-
+    private final AnzeigeRepository anzeigeRepository;
 
 
     @Transactional
@@ -55,14 +52,14 @@ public class AnzeigeService {
         Kategorie kategorie = kategorieRepository.
                 findById(request.kategorieId())
                 .orElseThrow(() -> new AnzeigeEingabeException(
-                "kategorieId",
-                "Kategorie nicht gefunden."
-        ));
+                        "kategorieId",
+                        "Kategorie nicht gefunden."
+                ));
 
         //Alle Nachgefragte technologie aus database lesen
-        List<Technologie> technologien  =
+        List<Technologie> technologien =
                 technologieRepository.findAllById(
-                request.technologieIds());
+                        request.technologieIds());
 
         // اگر حتی یکی از شناسه‌ها وجود نداشته باشد، درخواست نامعتبر است.
         if (technologien.size() != request.technologieIds().size()) {
@@ -75,7 +72,7 @@ public class AnzeigeService {
         String standort = saubereText(request.standort());
 
         boolean istStandortErforderlich = request.arbeitsweisen().contains(Arbeitsweise.HYBRID) ||
-                                          request.arbeitsweisen().contains(Arbeitsweise.VOR_ORT);
+                request.arbeitsweisen().contains(Arbeitsweise.VOR_ORT);
 
         if (istStandortErforderlich && standort == null) {
             throw new AnzeigeEingabeException(
@@ -104,12 +101,12 @@ public class AnzeigeService {
 
 
     /**
-     * آگهی‌های عمومی را با فیلترهای انتخاب‌شده دریافت می‌کند.
-     * فقط آگهی‌های فعال و حذف‌نشده نمایش داده می‌شوند.
-     * آگهی‌های خود کاربر واردشده نیز از نتایج حذف می‌شوند.
+      آگهی‌های عمومی را با فیلترهای انتخاب‌شده دریافت می‌کند.
+      فقط آگهی‌های فعال و حذف‌نشده نمایش داده می‌شوند.
+      آگهی‌های خود کاربر واردشده نیز از نتایج حذف می‌شوند.
      */
     @Transactional(readOnly = true)
-    public AnzeigenSeiteResponse oeffentlicheAnzeigen(
+    public AnzeigenSeiteResponse<AnzeigeListenEintragResponse> oeffentlicheAnzeigen(
             Long benutzerId,
             AnzeigeFilter filter,
             int page,
@@ -117,38 +114,9 @@ public class AnzeigeService {
             String sort
     ) {
 
-        // بخش اول: اعتبارسنجی شماره و اندازه‌ی صفحه
-        if (page < 0) {
-            throw new AnzeigeEingabeException(
-                    "page",
-                    "Die Seitennummer darf nicht negativ sein."
-            );
-        }
+        PageRequest pageable = erstellePageRequest(page, size, sort);
 
-        if (size < 1 || size > 50) {
-            throw new AnzeigeEingabeException(
-                    "size",
-                    "Die Seitengröße muss zwischen 1 und 50 liegen."
-            );
-        }
 
-        // بخش دوم: بررسی و تعیین جهت مرتب‌سازی
-        Sort.Direction richtung = switch (sort) {
-            case "erstelltAm,asc" -> Sort.Direction.ASC;
-            case "erstelltAm,desc" -> Sort.Direction.DESC;
-            default -> throw new AnzeigeEingabeException(
-                    "sort",
-                    "Ungültige Sortierung."
-            );
-        };
-
-        // مرتب‌سازی دوم بر اساس شناسه، ترتیب نتایج را پایدار می‌کند.
-        Sort sortierung = Sort.by(richtung, "erstelltAm")
-                .and(Sort.by(richtung, "id"));
-
-        PageRequest pageable = PageRequest.of(page, size, sortierung);
-
-        // بخش سوم: اعتبارسنجی فیلتر جست‌وجو
         if (filter.suchbegriff() != null
                 && filter.suchbegriff().length() > 100) {
             throw new AnzeigeEingabeException(
@@ -157,7 +125,6 @@ public class AnzeigeService {
             );
         }
 
-        // بررسی حداکثر طول موقعیت مکانی
         if (filter.standort() != null
                 && filter.standort().length() > 120) {
             throw new AnzeigeEingabeException(
@@ -166,7 +133,7 @@ public class AnzeigeService {
             );
         }
 
-        // شناسه‌ی دسته‌بندی در صورت وجود باید مثبت باشد.
+
         if (filter.kategorieId() != null
                 && filter.kategorieId() <= 0) {
             throw new AnzeigeEingabeException(
@@ -175,7 +142,7 @@ public class AnzeigeService {
             );
         }
 
-        // تمام شناسه‌های فناوری باید معتبر و مثبت باشند.
+
         if (filter.technologieIds().stream()
                 .anyMatch(id -> id == null || id <= 0)) {
             throw new AnzeigeEingabeException(
@@ -196,45 +163,161 @@ public class AnzeigeService {
                 pageable
         );
 
-        //  تبدیل Entity های دیتابیس به  DTOهای مناسب Frontend
-        List<AnzeigeListenEintragResponse> eintraege =
-                ergebnis
-                .getContent()
-                .stream()
-                .map(this::alsListenEintrag)
-                .toList();
+      return alsSeiteResponse(ergebnis.map(this::alsListenEintrag));
+    }
 
-        // بخش هفتم: ساخت پاسخ نهایی همراه با اطلاعات صفحه‌بندی
-        return new AnzeigenSeiteResponse(
-                eintraege,
-                ergebnis.getNumber(),
-                ergebnis.getSize(),
-                ergebnis.getTotalElements(),
-                ergebnis.getTotalPages()
+    @Transactional(readOnly = true)
+    public AnzeigeDetailsResponse anzeigeDetails(Long anzeigeId, Long benutzerId) {
+
+
+        Anzeige anzeige = anzeigeRepository
+                .findByIdAndGeloeschtAmIsNull(anzeigeId)    //gibts die Anzeige ?
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Anzeige nicht gefunden."
+                ));
+
+
+        pruefeDetailZugriff(anzeige, benutzerId);
+
+        return alsDetailsResponse(anzeige);
+
+    }
+
+    @Transactional(readOnly = true)
+    public AnzeigenSeiteResponse<MeineAnzeigeListenEintragResponse> meineAnzeigen(
+            Long benutzerId,
+            Anzeigenstatus status,
+            int page,
+            int size,
+            String sort
+    ){
+
+        PageRequest pageRequest = erstellePageRequest(page, size, sort);
+
+        var specification = AnzeigeSpecifications.meine(benutzerId, status);
+
+        Page<Anzeige> ergebniss = anzeigeRepository.findAll(specification, pageRequest);
+
+        return alsSeiteResponse(ergebniss.map(this::alsMeineListenEintrag));
+
+    }
+
+
+    private void pruefeDetailZugriff(
+            Anzeige anzeige,
+            Long benutzerId
+    ) {
+
+
+        if (anzeige.getStatus() == Anzeigenstatus.ACTIVE) {
+            return;
+        }
+
+
+        if (benutzerId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Anmeldung erforderlich."
+            );
+        }
+
+        // مالک همیشه اجازه مشاهده آگهی بسته‌شده خود را دارد.
+        if (anzeige.getEigentuemer().getId().equals(benutzerId)) {
+            return;
+        }
+
+        // شرکت‌کنندگان گفت‌وگوهای قبلی نیز اجازه مشاهده دارند.
+        if (anzeigeRepository.istUnterhaltungsteilnehmer(
+                anzeige.getId(),
+                benutzerId
+        )) {
+            return;
+        }
+
+        // سایر کاربران اجازه مشاهده آگهی بسته‌شده را ندارند.
+        throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Zugriff auf diese Anzeige verweigert."
+        );
+    }
+
+    /**
+     * نتیجه صفحه‌بندی‌شده را به ساختار پاسخ API تبدیل می‌کند.
+     * Hilfsmethode
+     */
+    private <T> AnzeigenSeiteResponse<T> alsSeiteResponse(
+            Page<T> seite
+    ) {
+        return new AnzeigenSeiteResponse<>(
+                seite.getContent(),
+                seite.getNumber(),
+                seite.getSize(),
+                seite.getTotalElements(),
+                seite.getTotalPages()
+        );
+    }
+
+    //HilfsMethode(pagination)
+    private PageRequest erstellePageRequest(
+            int page,
+            int size,
+            String sort
+    ) {
+        if (page < 0) {
+            throw new AnzeigeEingabeException(
+                    "page",
+                    "Die Seitennummer darf nicht negativ sein."
+            );
+        }
+
+        if (size < 1 || size > 50) {
+            throw new AnzeigeEingabeException(
+                    "size",
+                    "Die Seitengröße muss zwischen 1 und 50 liegen."
+            );
+        }
+
+        Sort.Direction richtung = switch (sort) {
+            case "erstelltAm,asc" -> Sort.Direction.ASC;
+            case "erstelltAm,desc" -> Sort.Direction.DESC;
+            default -> throw new AnzeigeEingabeException(
+                    "sort",
+                    "Ungültige Sortierung."
+            );
+        };
+
+        // در صورت یکسان بودن زمان ایجاد، شناسه ترتیب را مشخص می‌کند.
+        Sort sortierung = Sort.by(richtung, "erstelltAm")
+                .and(Sort.by(richtung, "id"));
+
+        return PageRequest.of(page, size, sortierung);
+    }
+
+   //HilfsMethoden
+    private MeineAnzeigeListenEintragResponse alsMeineListenEintrag(
+            Anzeige anzeige
+    ) {
+        return new MeineAnzeigeListenEintragResponse(
+                anzeige.getId(),
+                anzeige.getTitel(),
+                kurzbeschreibung(anzeige.getBeschreibung()),
+                new KategorieResponse(
+                        anzeige.getKategorie().getId(),
+                        anzeige.getKategorie().getName()
+                ),
+                alsTechnologieResponses(anzeige),
+                anzeige.getProjektstand(),
+                sortierteArbeitsweisen(anzeige),
+                anzeige.getStandort(),
+                anzeige.getStatus(),
+                anzeige.getErstelltAm()
         );
     }
 
 
-    /*
-     یک آگهی را به فرمت قابل نمایش عمومی تبدیل می‌کند.
-     * تکنولوژی‌ها و روش‌های کاری به ترتیب مشخصی مرتب می‌شوند.
-     */
+    //Hilfsmethode
     private AnzeigeListenEintragResponse alsListenEintrag(Anzeige anzeige) {
-
-        // تکنولوژی‌ها را همراه با ID و نام عمومی آن‌ها آماده می‌کنیم.
-        List<TechnologieResponse> technologien = anzeige
-                .getTechnologien()
-                .stream()
-                .sorted(Comparator.comparing(Technologie::getName))
-                .map(t -> new TechnologieResponse(t.getId(), t.getName()))
-                .toList();
-
-        // روش‌های کاری را مرتب می‌کنیم تا ترتیب آن‌ها در خروجی JSON همیشه مشخص باشد.
-        List<Arbeitsweise> arbeitsweisen = anzeige
-                .getArbeitsweisen()
-                .stream()
-                .sorted()
-                .toList();
 
         return new AnzeigeListenEintragResponse(
                 anzeige.getId(),
@@ -245,21 +328,84 @@ public class AnzeigeService {
                         anzeige.getKategorie().getId(),
                         anzeige.getKategorie().getName()
                 ),
-                technologien,
+                alsTechnologieResponses(anzeige),
                 anzeige.getProjektstand(),
-                arbeitsweisen,
+                sortierteArbeitsweisen(anzeige),
                 anzeige.getStandort(),
                 anzeige.getStatus(),
                 anzeige.getErstelltAm()
         );
     }
+    //HilfsMethode
+    private List<TechnologieResponse> alsTechnologieResponses(
+            Anzeige anzeige
+    ) {
+        return anzeige.getTechnologien()
+                .stream()
+                .sorted(Comparator.comparing(Technologie::getName))
+                .map(t -> new TechnologieResponse(
+                        t.getId(),
+                        t.getName()
+                ))
+                .toList();
+    }
 
-    /**
-     * طول توضیحات را به حداکثر ۲۰۰ کاراکتر Unicode محدود می‌کند.
-     */
+    private List<Arbeitsweise> sortierteArbeitsweisen(
+            Anzeige anzeige
+    ) {
+        return anzeige.getArbeitsweisen()
+                .stream()
+                .sorted()
+                .toList();
+    }
+
+    private AnzeigeDetailsResponse alsDetailsResponse(Anzeige anzeige) {
+
+        var eigentuemer = new AnzeigeDetailsResponse
+                .EigentuemerResponse(anzeige.getEigentuemer().getId(), anzeige.getEigentuemer().getAnzeigename());
+
+        KategorieResponse kategorie =
+                new KategorieResponse(anzeige.getKategorie().getId(), anzeige.getKategorie().getName());
+
+        // روش‌های همکاری را با ترتیب ثابت آماده می‌کنیم.
+        List<Arbeitsweise> arbeitsweisen = anzeige
+                .getArbeitsweisen()
+                .stream()
+                .sorted()
+                .toList();
+
+        List<TechnologieResponse> technologien = anzeige
+                .getTechnologien()
+                .stream()
+                .sorted(Comparator.comparing(Technologie::getName))
+                .map(t -> new TechnologieResponse(
+                        t.getId(),
+                        t.getName()
+                ))
+                .toList();
+
+
+        return new AnzeigeDetailsResponse(anzeige.getId(),
+                eigentuemer,
+                kategorie,
+                anzeige.getTitel(),
+                anzeige.getBeschreibung(),
+                anzeige.getAnzeigentyp(),
+                anzeige.getProjektstand(),
+                arbeitsweisen,
+                anzeige.getStandort(),
+                anzeige.getProjektlink(),
+                anzeige.getStatus(),
+                technologien,
+                anzeige.getErstelltAm(),
+                anzeige.getAktualisiertAm()
+        );
+
+    }
+
     private String kurzbeschreibung(String beschreibung) {
 
-        // اگر توضیحات کوتاه‌تر از ۲۰۰ کاراکتر باشد، بدون تغییر برمی‌گردانیم.
+
         int laenge = beschreibung.codePointCount(
                 0, beschreibung.length()
         );
@@ -274,27 +420,15 @@ public class AnzeigeService {
     }
 
 
+    private String saubereText(String x) {
 
-
-
-
-
-
-
-
-
-
-
-
-    private String saubereText(String x){
-
-        if ( x == null || x.isBlank() ){
+        if (x == null || x.isBlank()) {
             return null;
 
         }
-return x.strip();
+        return x.strip();
 
-}
+    }
 
 
 }

@@ -112,10 +112,40 @@ public final class AnzeigeSpecifications {
         };
     }
 
-    /**
-     * بررسی می‌کند که آگهی شامل روش همکاری مشخصی باشد.
-     * از EXISTS استفاده می‌کنیم تا ردیف‌های اصلی تکرار نشوند.
-     */
+    public static Specification<Anzeige> meine(
+            Long benutzerId,
+            Anzeigenstatus status
+    ){
+        return (root, query, cb) -> {
+
+            List<Predicate> bedingungen = new ArrayList<>();
+
+            // فقط آگهی‌های متعلق به کاربر فعلی.
+            bedingungen.add(
+                    cb.equal(
+                            root.get("eigentuemer").get("id"),
+                            benutzerId
+                    )
+            );
+
+            // آگهی‌های حذف‌شده نباید نمایش داده شوند.
+            bedingungen.add(
+                    cb.isNull(root.get("geloeschtAm"))
+            );
+
+            // در صورت انتخاب وضعیت، آن را به فیلتر اضافه می‌کنیم.
+            if (status != null) {
+                bedingungen.add(
+                        cb.equal(root.get("status"), status)
+                );
+            }
+
+            return cb.and(bedingungen.toArray(Predicate[]::new));
+        };
+
+    }
+
+
     private static Predicate hatArbeitsweise(
             Root<Anzeige> root,
             CriteriaQuery<?> query,
