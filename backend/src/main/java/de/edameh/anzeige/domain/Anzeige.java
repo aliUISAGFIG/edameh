@@ -157,6 +157,61 @@ public class Anzeige {
         this.projektlink = projektlink;
     }
 
+    public void bearbeiten(
+            Kategorie kategorie,
+            String titel,
+            String beschreibung,
+            Anzeigentyp anzeigentyp,
+            Projektstand projektstand,
+            Set<Arbeitsweise> arbeitsweisen,
+            Set<Technologie> technologien,
+            String standort,
+            String projektlink
+    ) {
+
+
+        Set<Arbeitsweise> neueArbeitsweisen =
+                Set.copyOf(arbeitsweisen);
+
+        Set<Technologie> neueTechnologien =
+                Set.copyOf(technologien);
+
+        if (neueArbeitsweisen.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Mindestens eine Arbeitsweise ist erforderlich."
+            );
+        }
+
+        if (neueTechnologien.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Mindestens eine Technologie ist erforderlich."
+            );
+        }
+
+
+        this.kategorie = Objects.requireNonNull(kategorie);
+        this.titel = Objects.requireNonNull(titel);
+        this.beschreibung = Objects.requireNonNull(beschreibung);
+        this.anzeigentyp = Objects.requireNonNull(anzeigentyp);
+        this.projektstand = Objects.requireNonNull(projektstand);
+        this.standort = standort;
+        this.projektlink = projektlink;
+
+
+        if (!this.arbeitsweisen.equals(neueArbeitsweisen)) {
+            this.arbeitsweisen.clear();
+            this.arbeitsweisen.addAll(neueArbeitsweisen);
+        }
+
+        if (!this.technologien.equals(neueTechnologien)) {
+            this.technologien.clear();
+            this.technologien.addAll(neueTechnologien);
+        }
+
+
+        this.aktualisiertAm = LocalDateTime.now();
+    }
+
     @PrePersist
     void vorDemSpeichern() {
         LocalDateTime jetzt = LocalDateTime.now();

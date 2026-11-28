@@ -250,3 +250,36 @@ API-Vertrag unverändert; offene Gesprächsdetails auf Benutzerwunsch zurückges
 - API Contract definiert
 - Frontend-Vorgaben definiert
 - Backend-Architektur vorbereitet
+
+## Backend-Fortschritt – 22.11.2026
+
+- Die Module `Kategorie` und `Technologie` sind implementiert.
+- `GET /api/kategorien` liefert die Kategorien öffentlich.
+- `GET /api/technologien` unterstützt eine optionale Suche.
+- Flyway V4 und V5 stellen die initialen Katalogdaten bereit.
+- Das Modul `Anzeige` enthält Entity, Enums, Repository, Service und Controller.
+- `POST /api/anzeigen` erstellt Anzeigen für den angemeldeten Benutzer.
+- Der Eigentümer wird ausschließlich anhand der Session bestimmt.
+- Anzeigen unterstützen mehrere Arbeitsweisen und Technologien.
+- Die Erstellung validiert Pflichtfelder, Kategorie, Technologien und Standort.
+- JPA- und HTTP-Integrationstests laufen mit PostgreSQL/Testcontainers.
+- erfolgreichen vollständigen Testlauf bestätigt.
+- Offen: zusätzliche Validierungs- und Sicherheitstests, Anzeigenliste,
+  Detailansicht, Bearbeitung und Schließen von Anzeigen.
+
+## Backend-Fortschritt – 25.11.2026
+
+- Öffentliche Anzeigenliste implementiert.
+- Paginierung und stabile Sortierung implementiert.
+- Dynamische Filterung mit JPA Specifications implementiert.
+- Kombinierte Filter und AND-Technologiefilter getestet.
+- Geschlossene und weich gelöschte Anzeigen werden ausgeschlossen.
+- Eigene Anzeigen werden in der öffentlichen Liste ausgeblendet.
+- Einheitliche Fehlerbehandlung für ungültige Request-Parameter.
+- Alle Integrationstests erfolgreich ausgeführt.
+
+### Nächster Schritt
+
+- GET /api/anzeigen/{id}
+- Detailansicht einer Anzeige
+- Zugriffsregeln und Integrationstests

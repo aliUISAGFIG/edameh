@@ -236,7 +236,7 @@ Nach erfolgreicher Registrierung wird der Benutzer automatisch angemeldet und ei
   "anzeigename": "Ali",
   "ueberMich": "Ich interessiere mich für Backend- und Lernprojekte.",
   "standort": "Dortmund",
-  "arbeitsweise": "REMOTE",
+  "arbeitsweisen": ["REMOTE", "HYBRID"]
   "githubLink": "https://github.com/beispiel",
   "linkedinLink": null,
   "technologien": \\\\\\\[
@@ -399,7 +399,7 @@ Bei mehreren `technologieIds` muss eine Anzeige **alle** ausgewählten Technolog
         { "id": 2, "name": "Spring Boot" }
       ],
       "projektstand": "IN\\\\\\\_ENTWICKLUNG",
-      "arbeitsweise": "REMOTE",
+      "arbeitsweisen": ["REMOTE", "HYBRID"],
       "standort": null,
       "status": "ACTIVE",
       "erstelltAm": "2026-09-26T15:30:00"
@@ -534,7 +534,7 @@ Optionale Parameter:
         { "id": 2, "name": "Spring Boot" }
       ],
       "projektstand": "PROTOTYP\\\\\\\_VORHANDEN",
-      "arbeitsweise": "REMOTE",
+      "arbeitsweisen": "[REMOTE]",
       "standort": null,
       "status": "ACTIVE",
       "erstelltAm": "2026-03-12T10:00:00"
@@ -546,7 +546,17 @@ Optionale Parameter:
   "totalPages": 1
 }
 ```
+### Sichtbarkeitsregeln
 
+- Nur eigene Anzeigen werden angezeigt.
+- ACTIVE und CLOSED werden berücksichtigt.
+- Soft-gelöschte Anzeigen werden ausgeschlossen.
+- Der Statusfilter ist optional.
+- Die maximale Seitengröße beträgt 50.
+- Erlaubte Sortierungen:
+  - erstelltAm,asc
+  - erstelltAm,desc
+- Die ID dient als zweites Sortierkriterium.
 Damit enthält die Response alle Daten, die die aktuelle „Meine Anzeigen“-UI pro Zeile benötigt.
 
 \---

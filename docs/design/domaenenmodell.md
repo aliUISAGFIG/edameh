@@ -47,7 +47,7 @@ Ein `Profil` enthält die öffentlich sichtbaren Informationen eines Benutzers.
 - id
 - ueberMich
 - standort
-- arbeitsweise
+- arbeitsweisen
 - githubLink
 - linkedinLink
 - erstelltAm
@@ -104,7 +104,7 @@ Eine `Anzeige` repräsentiert ein Kooperationsgesuch.
 - beschreibung
 - anzeigentyp
 - projektstand
-- arbeitsweise
+- arbeitsweisen
 - standort
 - projektlink
 - status

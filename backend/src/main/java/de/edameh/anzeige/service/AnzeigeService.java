@@ -42,44 +42,18 @@ public class AnzeigeService {
     @Transactional
     public AnzeigeErstelltResponse anzeigeerstellen(
             Long benutzerId,
-            AnzeigeErstellenRequest request
+            AnzeigeEingabeRequest request
     ) {
         Benutzer eigentuemer = benutzerRepository.findById(benutzerId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
                         "Benutzer nicht mehr vorhanden."));
 
-        Kategorie kategorie = kategorieRepository.
-                findById(request.kategorieId())
-                .orElseThrow(() -> new AnzeigeEingabeException(
-                        "kategorieId",
-                        "Kategorie nicht gefunden."
-                ));
+        Kategorie kategorie = ladeKategorie(request.kategorieId());
 
-        //Alle Nachgefragte technologie aus database lesen
-        List<Technologie> technologien =
-                technologieRepository.findAllById(
-                        request.technologieIds());
+        Set<Technologie> technologien = ladeTechnologien(request.technologieIds());
 
-        // اگر حتی یکی از شناسه‌ها وجود نداشته باشد، درخواست نامعتبر است.
-        if (technologien.size() != request.technologieIds().size()) {
-            throw new AnzeigeEingabeException(
-                    "technologieIds",
-                    "Mindestens eine Technologie wurde nicht gefunden."
-            );
-        }
-
-        String standort = saubereText(request.standort());
-
-        boolean istStandortErforderlich = request.arbeitsweisen().contains(Arbeitsweise.HYBRID) ||
-                request.arbeitsweisen().contains(Arbeitsweise.VOR_ORT);
-
-        if (istStandortErforderlich && standort == null) {
-            throw new AnzeigeEingabeException(
-                    "standort",
-                    "Standort ist für diese Arbeitsweise erforderlich."
-            );
-        }
+        String standort = pruefeStandort(request.arbeitsweisen(), request.standort());
 
         Anzeige anzeige = new Anzeige(
                 eigentuemer,
@@ -101,9 +75,9 @@ public class AnzeigeService {
 
 
     /**
-      آگهی‌های عمومی را با فیلترهای انتخاب‌شده دریافت می‌کند.
-      فقط آگهی‌های فعال و حذف‌نشده نمایش داده می‌شوند.
-      آگهی‌های خود کاربر واردشده نیز از نتایج حذف می‌شوند.
+     * آگهی‌های عمومی را با فیلترهای انتخاب‌شده دریافت می‌کند.
+     * فقط آگهی‌های فعال و حذف‌نشده نمایش داده می‌شوند.
+     * آگهی‌های خود کاربر واردشده نیز از نتایج حذف می‌شوند.
      */
     @Transactional(readOnly = true)
     public AnzeigenSeiteResponse<AnzeigeListenEintragResponse> oeffentlicheAnzeigen(
@@ -163,7 +137,7 @@ public class AnzeigeService {
                 pageable
         );
 
-      return alsSeiteResponse(ergebnis.map(this::alsListenEintrag));
+        return alsSeiteResponse(ergebnis.map(this::alsListenEintrag));
     }
 
     @Transactional(readOnly = true)
@@ -191,7 +165,7 @@ public class AnzeigeService {
             int page,
             int size,
             String sort
-    ){
+    ) {
 
         PageRequest pageRequest = erstellePageRequest(page, size, sort);
 
@@ -201,6 +175,84 @@ public class AnzeigeService {
 
         return alsSeiteResponse(ergebniss.map(this::alsMeineListenEintrag));
 
+    }
+
+
+    @Transactional
+    public void anzeigeBearbeiten(Long anzeigeId, Long benutzerId, AnzeigeEingabeRequest request) {
+
+        Anzeige anzeige = ladeEigeneAnzeige(anzeigeId, benutzerId);
+
+        Kategorie kategorie = ladeKategorie(request.kategorieId());
+
+        Set<Technologie> technologien =
+                ladeTechnologien(request.technologieIds());
+
+        String standort = pruefeStandort(
+                request.arbeitsweisen(),
+                request.standort()
+        );
+
+        anzeige.bearbeiten(kategorie,
+                request.titel(),
+                request.beschreibung(),
+                request.anzeigentyp(),
+                request.projektstand(),
+                request.arbeitsweisen(),
+                technologien,
+                standort,
+                saubereText(request.projektlink()));
+    }
+
+    //Hilfsmethode
+    private Kategorie ladeKategorie(Long kategorieId) {
+
+
+        return kategorieRepository.
+                findById(kategorieId)
+                .orElseThrow(() -> new AnzeigeEingabeException(
+                        "kategorieId",
+                        "Kategorie nicht gefunden."
+                ));
+
+    }
+
+    private Set<Technologie> ladeTechnologien(
+            Set<Long> technologieIds
+    ) {
+
+        List<Technologie> technologien =
+                technologieRepository.findAllById(technologieIds);
+
+        if (technologien.size() != technologieIds.size()) {
+            throw new AnzeigeEingabeException(
+                    "technologieIds",
+                    "Mindestens eine Technologie wurde nicht gefunden."
+            );
+        }
+
+        return Set.copyOf(technologien);
+    }
+
+    private String pruefeStandort(
+            Set<Arbeitsweise> arbeitsweisen,
+            String standort
+    ) {
+
+        String saubererStandort = saubereText(standort);
+
+        boolean istStandortErforderlich =
+                arbeitsweisen.contains(Arbeitsweise.HYBRID)
+                        || arbeitsweisen.contains(Arbeitsweise.VOR_ORT);
+
+        if (istStandortErforderlich && saubererStandort == null) {
+            throw new AnzeigeEingabeException(
+                    "standort",
+                    "Standort ist für diese Arbeitsweise erforderlich."
+            );
+        }
+
+        return saubererStandort;
     }
 
 
@@ -258,6 +310,37 @@ public class AnzeigeService {
         );
     }
 
+    //Hilfsmethode (guckt ob der Anzeige Exsistiert und die recht auf zugeriefkeit)
+    private Anzeige ladeEigeneAnzeige(
+            Long anzeigeId,
+            Long benutzerId
+    ) {
+
+        if (benutzerId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Anmeldung erforderlich."
+            );
+        }
+
+        Anzeige anzeige = anzeigeRepository
+                .findByIdAndGeloeschtAmIsNull(anzeigeId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Anzeige nicht gefunden."
+                ));
+
+
+        if (!anzeige.getEigentuemer().getId().equals(benutzerId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Nur der Eigentümer darf diese Anzeige ändern."
+            );
+        }
+
+        return anzeige;
+    }
+
     //HilfsMethode(pagination)
     private PageRequest erstellePageRequest(
             int page,
@@ -294,7 +377,7 @@ public class AnzeigeService {
         return PageRequest.of(page, size, sortierung);
     }
 
-   //HilfsMethoden
+    //HilfsMethoden
     private MeineAnzeigeListenEintragResponse alsMeineListenEintrag(
             Anzeige anzeige
     ) {
@@ -336,6 +419,7 @@ public class AnzeigeService {
                 anzeige.getErstelltAm()
         );
     }
+
     //HilfsMethode
     private List<TechnologieResponse> alsTechnologieResponses(
             Anzeige anzeige

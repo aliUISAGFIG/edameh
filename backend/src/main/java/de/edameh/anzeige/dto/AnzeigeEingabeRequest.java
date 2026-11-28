@@ -1,5 +1,6 @@
 package de.edameh.anzeige.dto;
 
+import de.edameh.anzeige.domain.Anzeigenstatus;
 import de.edameh.anzeige.domain.Anzeigentyp;
 import de.edameh.anzeige.domain.Arbeitsweise;
 import de.edameh.anzeige.domain.Projektstand;
@@ -8,7 +9,7 @@ import jakarta.validation.constraints.*;
 import org.hibernate.validator.constraints.URL;
 
 import java.util.Set;
-public record AnzeigeErstellenRequest(
+public record AnzeigeEingabeRequest(
         @NotBlank
         @Size(min = 5, max = 120)
         String titel,
@@ -42,7 +43,10 @@ public record AnzeigeErstellenRequest(
         Set<@NotNull @Positive Long> technologieIds,
 
         @Null(message = "Der Eigentümer wird aus der Session bestimmt.")
-        Long eigentuemerId
+        Long eigentuemerId,
+
+        @Null(message = "Der Status darf nicht direkt geändert werden.")
+        Anzeigenstatus status
 
 ) {
 }

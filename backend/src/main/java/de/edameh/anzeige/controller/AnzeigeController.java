@@ -27,7 +27,7 @@ public class AnzeigeController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public AnzeigeErstelltResponse anzeigeerstellen(
-            @Valid @RequestBody AnzeigeErstellenRequest request,
+            @Valid @RequestBody AnzeigeEingabeRequest request,
             @AuthenticationPrincipal AngemeldeterBenutzer benutzer
     ) {
 
@@ -81,6 +81,26 @@ public class AnzeigeController {
         return anzeigeService.anzeigeDetails(id, benutzerId);
     }
 
+    @PutMapping("/{id:[0-9]+}")
+    @ResponseStatus(HttpStatus.OK)
+
+    public void anzeigeBearbeiten(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody AnzeigeEingabeRequest request,
+            @AuthenticationPrincipal AngemeldeterBenutzer benutzer
+
+    ) {
+
+        if (benutzer == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Anmeldung erforderlich."
+            );
+        }
+
+        anzeigeService.anzeigeBearbeiten(id, benutzer.id(), request);
+
+    }
 
     @GetMapping("/meine")
     public AnzeigenSeiteResponse<MeineAnzeigeListenEintragResponse> meineAnzeigen(

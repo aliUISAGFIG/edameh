@@ -120,7 +120,6 @@ public final class AnzeigeSpecifications {
 
             List<Predicate> bedingungen = new ArrayList<>();
 
-            // فقط آگهی‌های متعلق به کاربر فعلی.
             bedingungen.add(
                     cb.equal(
                             root.get("eigentuemer").get("id"),
@@ -128,12 +127,11 @@ public final class AnzeigeSpecifications {
                     )
             );
 
-            // آگهی‌های حذف‌شده نباید نمایش داده شوند.
             bedingungen.add(
                     cb.isNull(root.get("geloeschtAm"))
             );
 
-            // در صورت انتخاب وضعیت، آن را به فیلتر اضافه می‌کنیم.
+
             if (status != null) {
                 bedingungen.add(
                         cb.equal(root.get("status"), status)
