@@ -204,7 +204,17 @@ public class AnzeigeService {
                 saubereText(request.projektlink()));
     }
 
-    //Hilfsmethode
+    @Transactional
+    public void anzeigeSchliessen(Long anzeigeId, Long benutzerId) {
+
+        Anzeige anzeige = ladeEigeneAnzeige(anzeigeId, benutzerId);
+
+        anzeige.schliessen();
+
+    }
+
+
+    //________________________________________________________________Hilfsmethoden________________________________________________________________________
     private Kategorie ladeKategorie(Long kategorieId) {
 
 
@@ -274,12 +284,11 @@ public class AnzeigeService {
             );
         }
 
-        // مالک همیشه اجازه مشاهده آگهی بسته‌شده خود را دارد.
+
         if (anzeige.getEigentuemer().getId().equals(benutzerId)) {
             return;
         }
 
-        // شرکت‌کنندگان گفت‌وگوهای قبلی نیز اجازه مشاهده دارند.
         if (anzeigeRepository.istUnterhaltungsteilnehmer(
                 anzeige.getId(),
                 benutzerId
@@ -287,7 +296,6 @@ public class AnzeigeService {
             return;
         }
 
-        // سایر کاربران اجازه مشاهده آگهی بسته‌شده را ندارند.
         throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
                 "Zugriff auf diese Anzeige verweigert."
@@ -295,7 +303,7 @@ public class AnzeigeService {
     }
 
     /**
-     * نتیجه صفحه‌بندی‌شده را به ساختار پاسخ API تبدیل می‌کند.
+     * نتیجه صفحه‌بندی ‌شده را به ساختار پاسخ API تبدیل می‌کند.
      * Hilfsmethode
      */
     private <T> AnzeigenSeiteResponse<T> alsSeiteResponse(
@@ -310,7 +318,7 @@ public class AnzeigeService {
         );
     }
 
-    //Hilfsmethode (guckt ob der Anzeige Exsistiert und die recht auf zugeriefkeit)
+    //schliesst die Anzeige für update (Race Condition) und guckt ob der Anzeige Exsistiert und die recht auf zugeriefkeit
     private Anzeige ladeEigeneAnzeige(
             Long anzeigeId,
             Long benutzerId
@@ -324,7 +332,8 @@ public class AnzeigeService {
         }
 
         Anzeige anzeige = anzeigeRepository
-                .findByIdAndGeloeschtAmIsNull(anzeigeId)
+                .findByIdForUpdate(anzeigeId)
+                .filter(a -> a.getGeloeschtAm() == null)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Anzeige nicht gefunden."
@@ -341,7 +350,7 @@ public class AnzeigeService {
         return anzeige;
     }
 
-    //HilfsMethode(pagination)
+    //pagination
     private PageRequest erstellePageRequest(
             int page,
             int size,
@@ -377,7 +386,7 @@ public class AnzeigeService {
         return PageRequest.of(page, size, sortierung);
     }
 
-    //HilfsMethoden
+
     private MeineAnzeigeListenEintragResponse alsMeineListenEintrag(
             Anzeige anzeige
     ) {
@@ -399,7 +408,6 @@ public class AnzeigeService {
     }
 
 
-    //Hilfsmethode
     private AnzeigeListenEintragResponse alsListenEintrag(Anzeige anzeige) {
 
         return new AnzeigeListenEintragResponse(
@@ -420,7 +428,6 @@ public class AnzeigeService {
         );
     }
 
-    //HilfsMethode
     private List<TechnologieResponse> alsTechnologieResponses(
             Anzeige anzeige
     ) {

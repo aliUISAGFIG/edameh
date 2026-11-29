@@ -583,13 +583,24 @@ Nur der Eigentümer darf bearbeiten. Eigentümer und Status können hier nicht g
 
 **Authentifizierung erforderlich:** Ja
 
+Kein Request-Body.
+
 **Erfolg:** `204 No Content`
 
-* Nur Eigentümer.
-* Status wird `CLOSED`.
-* `geschlossen\\\\\\\_am` wird gesetzt.
-* Keine neuen Unterhaltungen.
-* Bestehende Unterhaltungen bleiben nutzbar.
+- Nur der Eigentümer darf die Anzeige schließen.
+- Der Status wird auf CLOSED gesetzt.
+- geschlossenAm und aktualisiertAm werden aktualisiert.
+- Erneutes Schließen liefert ebenfalls 204,
+  ohne die Zeitstempel zu verändern.
+- Geschlossene Anzeigen erscheinen nicht
+  in der öffentlichen Anzeigenliste.
+- Eigene geschlossene Anzeigen bleiben
+  unter Meine Anzeigen sichtbar.
+- Keine neuen Unterhaltungen.
+- Bestehende Unterhaltungen bleiben nutzbar.
+- Gelöschte oder nicht vorhandene Anzeigen liefern 404.
+
+**Fehler:** `401`, `403`, `404`
 
 \---
 

@@ -123,4 +123,22 @@ public class AnzeigeController {
 
     }
 
+    @PostMapping("/{id:[0-9]+}/schliessen")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void anzeigeSchliessen(
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal AngemeldeterBenutzer benutzer
+    ) {
+        if (benutzer == null) {
+            throw new ResponseStatusException(
+
+                    HttpStatus.UNAUTHORIZED,
+                    "Anmeldung erforderlich."
+            );
+        }
+
+        anzeigeService.anzeigeSchliessen(id, benutzer.id());
+
+    }
+
 }

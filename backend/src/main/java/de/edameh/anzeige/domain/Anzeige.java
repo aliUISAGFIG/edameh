@@ -212,6 +212,20 @@ public class Anzeige {
         this.aktualisiertAm = LocalDateTime.now();
     }
 
+    public void schliessen(){
+
+    if (this.status == Anzeigenstatus.CLOSED){
+        return;
+    }
+
+    LocalDateTime jetzt = LocalDateTime.now();
+    this.status = Anzeigenstatus.CLOSED;
+    this.aktualisiertAm = jetzt;
+    this.geschlossenAm = jetzt;
+
+
+    }
+
     @PrePersist
     void vorDemSpeichern() {
         LocalDateTime jetzt = LocalDateTime.now();
