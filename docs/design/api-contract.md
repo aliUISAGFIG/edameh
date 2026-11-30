@@ -605,15 +605,33 @@ Kein Request-Body.
 \---
 
 ### Anzeige löschen
+### Anzeige löschen
 
 `DELETE /api/anzeigen/{id}`
 
 **Authentifizierung erforderlich:** Ja
 
+Kein Request-Body.
+
 **Erfolg:** `204 No Content`
 
-Das Löschen ist ein Soft Delete. `geloescht\\\\\\\_am` wird gesetzt.
+**Geschäftsregeln:**
 
+- Nur der Eigentümer darf die Anzeige löschen.
+- ACTIVE und CLOSED dürfen gelöscht werden.
+- Das Löschen erfolgt als Soft Delete.
+- geloeschtAm und aktualisiertAm werden aktualisiert.
+- Status und geschlossenAm bleiben unverändert.
+- Gelöschte Anzeigen erscheinen weder öffentlich
+  noch unter Meine Anzeigen.
+- Der Detailabruf liefert für alle Benutzer 404.
+- Gelöschte Anzeigen können nicht bearbeitet
+  oder geschlossen werden.
+- Bestehende Unterhaltungen und Nachrichten
+  bleiben erhalten.
+- Erneutes Löschen liefert 404.
+
+**Fehler:** `401`, `403`, `404`
 \---
 
 ## 8\. Unterhaltungen
