@@ -177,7 +177,6 @@ public class AnzeigeService {
 
     }
 
-
     @Transactional
     public void anzeigeBearbeiten(Long anzeigeId, Long benutzerId, AnzeigeEingabeRequest request) {
 
@@ -210,6 +209,17 @@ public class AnzeigeService {
         Anzeige anzeige = ladeEigeneAnzeige(anzeigeId, benutzerId);
 
         anzeige.schliessen();
+
+    }
+
+    @Transactional
+    public void anzeigeLoeschen(
+            Long anzeigeId,
+            Long benutzer
+    ) {
+        Anzeige anzeige = ladeEigeneAnzeige(anzeigeId, benutzer);
+
+        anzeige.loeschen();
 
     }
 

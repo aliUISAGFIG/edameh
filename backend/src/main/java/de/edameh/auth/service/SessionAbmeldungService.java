@@ -30,7 +30,6 @@ public class SessionAbmeldungService{
         contextLogoutHandler.setSecurityContextRepository(securityContextRepository);
         contextLogoutHandler.logout(httpServletRequest , httpServletResponse , authentication);
 
-
     }
 
 

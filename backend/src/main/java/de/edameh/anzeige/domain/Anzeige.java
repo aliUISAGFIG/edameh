@@ -226,6 +226,19 @@ public class Anzeige {
 
     }
 
+    public void loeschen() {
+
+        if (this.geloeschtAm != null) {
+            return;
+        }
+
+        LocalDateTime jetzt = LocalDateTime.now();
+
+        this.geloeschtAm = jetzt;
+        this.aktualisiertAm = jetzt;
+    }
+
+
     @PrePersist
     void vorDemSpeichern() {
         LocalDateTime jetzt = LocalDateTime.now();

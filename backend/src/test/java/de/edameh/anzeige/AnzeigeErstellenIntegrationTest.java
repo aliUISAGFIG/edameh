@@ -131,7 +131,6 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
                 .andExpect(jsonPath("$.fieldErrors.standort").exists());
 
 
-
     }
 
     @Test
@@ -277,8 +276,6 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
     }
 
 
-
-
     @Test
     void fremdeEigentuemerIdWirdAbgelehnt() throws Exception {
 
@@ -351,6 +348,7 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
         assertNotNull(cookie);
         return cookie;
     }
+
     //Hilfer Methode
     private MockHttpSession registriereBenutzer(String email)
             throws Exception {

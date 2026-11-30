@@ -182,6 +182,58 @@ public class AnzeigeDetailsIntegrationTest extends AbstractPostgresIntegrationTe
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
+    @Test
+    void teilnehmerAndererAnzeigeHatKeinenZugriff()
+            throws Exception {
+
+        Benutzer eigentuemer = neuerBenutzer();
+        Benutzer teilnehmer = neuerBenutzer();
+
+        Anzeige ersteAnzeige = neueAnzeige(eigentuemer);
+        Anzeige zweiteAnzeige = neueAnzeige(eigentuemer);
+
+
+        jdbcTemplate.update("""
+                        INSERT INTO unterhaltungen (
+                            anzeige_id,
+                            eigentuemer_id,
+                            interessent_id,
+                            erstellt_am,
+                            aktualisiert_am
+                        )
+                        VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                        """,
+                ersteAnzeige.getId(),
+                eigentuemer.getId(),
+                teilnehmer.getId()
+        );
+
+
+        jdbcTemplate.update("""
+                        UPDATE anzeigen
+                        SET status = 'CLOSED',
+                            geschlossen_am = CURRENT_TIMESTAMP
+                        WHERE id = ?
+                        """,
+                zweiteAnzeige.getId()
+        );
+
+        entityManager.clear();
+
+        var anmeldung =
+                UsernamePasswordAuthenticationToken.authenticated(
+                        new AngemeldeterBenutzer(teilnehmer.getId()),
+                        null,
+                        List.of()
+                );
+
+        mvc.perform(
+                        get("/api/anzeigen/{id}", zweiteAnzeige.getId())
+                                .with(authentication(anmeldung))
+                )
+                .andExpect(status().isForbidden());
+    }
+
 
     private Benutzer neuerBenutzer() {
 
@@ -197,7 +249,7 @@ public class AnzeigeDetailsIntegrationTest extends AbstractPostgresIntegrationTe
 
     private Anzeige neueAnzeige(Benutzer eigentuemer) {
 
-        // دسته‌بندی و فناوری موجود را از دیتابیس می‌گیریم.
+
         var kategorie = kategorieRepository
                 .findAllByOrderByNameAsc()
                 .getFirst();
@@ -206,7 +258,7 @@ public class AnzeigeDetailsIntegrationTest extends AbstractPostgresIntegrationTe
                 .findAllByOrderByNameAsc()
                 .getFirst();
 
-        // آگهی را با Constructor ده‌پارامتری می‌سازیم.
+
         Anzeige anzeige = new Anzeige(
                 eigentuemer,
                 kategorie,

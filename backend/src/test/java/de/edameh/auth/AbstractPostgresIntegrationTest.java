@@ -19,7 +19,7 @@ public abstract class AbstractPostgresIntegrationTest {
     static {
         POSTGRES.start();
     }
-
+    
     @DynamicPropertySource
     static void postgresProperties(DynamicPropertyRegistry registry) {
 

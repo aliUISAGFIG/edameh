@@ -141,4 +141,23 @@ public class AnzeigeController {
 
     }
 
+    @DeleteMapping("/{id:[0-9]+}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void anzeigeLoeschen(
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal AngemeldeterBenutzer benutzer
+    ) {
+
+        if (benutzer == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Anmeldung erforderlich."
+            );
+        }
+
+        anzeigeService.anzeigeLoeschen(id, benutzer.id());
+
+
+    }
+
 }
