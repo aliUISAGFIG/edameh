@@ -236,7 +236,7 @@ Nach erfolgreicher Registrierung wird der Benutzer automatisch angemeldet und ei
   "anzeigename": "Ali",
   "ueberMich": "Ich interessiere mich für Backend- und Lernprojekte.",
   "standort": "Dortmund",
-  "arbeitsweisen": ["REMOTE", "HYBRID"]
+  "arbeitsweise": "REMOTE",
   "githubLink": "https://github.com/beispiel",
   "linkedinLink": null,
   "technologien": \\\\\\\[

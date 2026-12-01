@@ -1,9 +1,17 @@
 # Project Context – Edameh
 
 ## Aktueller Stand
-Das Backend verwendet Java 25, Spring Boot 4.1.2 und Maven. Die Architektur bleibt ein modularer Monolith mit Package-by-Feature-Struktur.
-PostgreSQL 17 läuft für die lokale Entwicklung über Docker Compose (Host-Port 5433). Flyway verwaltet die Datenbankstruktur: `V1__initial_schema.sql`, `V2__support_multiple_arbeitsweisen.sql` und `V3__benutzer_email_case_insensitive_unique.sql`.
-Die Migration V3 fügt einen eindeutigen Index auf `lower(benutzer.e_mail)` hinzu, damit E-Mail-Adressen unabhängig von Groß-/Kleinschreibung eindeutig sind.
+Die Module Authentifizierung, Benutzer, Kategorie,
+Technologie und Anzeige sind implementiert.
+
+Das eigene Profil kann über GET /api/profile/ich
+einschließlich berechneter Statistiken abgerufen werden.
+
+Flyway-Migrationen V1 bis V5 sind vorhanden.
+
+Alle Backend-Tests wurden laut Entwickler erfolgreich
+ausgeführt. Die echte Frontend-Backend-Anbindung
+steht noch aus.
 
 Implementierte Authentifizierungs- und Benutzer-Endpunkte:
 - `GET /api/csrf`: CSRF-Token bereitstellen.
@@ -35,7 +43,8 @@ Das Spring-Boot-Projekt liegt unter `backend/` (Java 25, Spring Boot 4.1.2). Ent
 ---
 
 ## Wichtige Architekturentscheidungen
-
+- Änderungen an bestehenden Anzeigen verwenden PESSIMISTIC_WRITE zur Vermeidung konkurrierender
+  Zustandsänderungen.
 - Architektur: Modularer Monolith
 - Backend: Java + Spring Boot
 - Build-System: Maven
@@ -140,6 +149,14 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 - Der Anzeigename darf über `PUT /api/profile/ich` als `anzeigename` bearbeitet werden.
 - Die Validierung bleibt bei 3–50 Zeichen.
 - Der Anzeigename wird weiterhin in `benutzer.anzeigename` gespeichert, nicht in `profile`.
+- - Ein Profil unterstützt maximal eine bevorzugte Arbeitsweise.
+- Anzeigen unterstützen weiterhin mehrere Arbeitsweisen.
+- Das API-Feld des Profils heißt arbeitsweise.
+- Die Profilstatistik wird dynamisch berechnet.
+- Das Mitgliedsdatum stammt aus benutzer. erstellt_am.
+- Aktive Anzeigen werden ohne Soft Deletes gezählt.
+- Unterhaltungen werden vorerst über eine Native Query
+  im ProfilRepository gezählt.
 
 ### Technologien
 
@@ -169,16 +186,31 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 
 ## Aktueller Arbeitsschritt
 
-Authentifizierung und Basis-Benutzerfunktionen einschließlich Registrierung, Login, Logout, Auto-Login, HTTP-Session, CSRF/CORS, zentralem Fehlerformat sowie PostgreSQL-Eindeutigkeit der E-Mail sind implementiert. Die Testinfrastruktur ist auf eine isolierte Testcontainers-PostgreSQL-Datenbank umgestellt. Laut letztem Entwicklerbericht laufen **16 Backend-Tests erfolgreich** (Stand 2026-11-20). Die echte React-Backend-Integration ist noch offen.
+Das Modul Anzeige ist vollständig implementiert.
+
+Das Modul Profil befindet sich in der Entwicklung.
+(GET /api/profile/ich) ist implementiert und getestet.
+ 
+Die Profil-Entity enthält alle vorgesehenen Profilfelder
+sowie die ManyToMany-Beziehung zu Technologien.
 
 ---
 
 ## Nächster Schritt
 
-1. Einen reproduzierbaren Integrationstest für zwei konkurrierende Registrierungen mit derselben E-Mail entwickeln (echte getrennte Transaktionen; kein gemeinsam genutzter, durch `@Transactional` der Testmethode verfälschter Transaktionskontext). Prüfen, dass die Datenbank höchstens einen Benutzer zulässt und der zweite Versuch fachlich korrekt als `409 EMAIL_ALREADY_EXISTS` beantwortet wird. Den bestehenden HTTP-Test mit simulierter Service-Exception nicht mit einem echten Parallelitätstest verwechseln.
-2. Vor größeren Änderungen den bestandenen Teststand und diese Dokumentation in Git sichern. Lokale Secrets und `application-local.properties` dürfen nicht eingecheckt werden. Neue/angepasste Dateien und `git diff --cached` vor dem Commit gezielt prüfen.
-3. Danach mit der nächsten MVP-Funktion fortfahren: Profilbearbeitung bzw. Kategorien/Technologien und `Anzeigen` anhand von `docs/design/api-contract.md`, Domänenmodell und Datenbankentwurf; bestehende Architekturentscheidungen und bereits angewendete Flyway-Migrationen beibehalten.
-4. Die reale Frontend-Backend-Anbindung mit Session-Cookies, CSRF und dem zentralen API-Client separat integrieren und testen.
+1. Eigenes Profil bearbeiten:
+   PUT /api/profile/ich
+
+2. Öffentliches Profil implementieren:
+   GET /api/profile/{benutzerId}
+
+3. Unterhaltungsmodul implementieren.
+
+4. Nachrichtenmodul implementieren.
+
+5. Backend vollständig überprüfen.
+
+6. Frontend mit dem echten Backend verbinden.
 
 ---
 
@@ -192,7 +224,17 @@ Neue wichtige Entscheidungen sollen hier dokumentiert werden, sobald sie währen
 
 ## Änderungsprotokoll
 ### 2026-11-20 – Spring Boot 4.1.2, Auth-Fehlerfälle und isolierte Testdatenbank
+### 2026-11-30 – eigenes Profil
 
+- Anzeigenmodul einschließlich Soft Delete abgeschlossen.
+- Profil-Entity um die vorgesehenen Profilfelder erweitert.
+- ManyToMany-Beziehung zu Technologien implementiert.
+- GET /api/profile/ich implementiert.
+- Profilstatistik dynamisch berechnet.
+- Session-basierte Zugriffskontrolle sichergestellt.
+- API-Vertrag für arbeitsweise vereinheitlicht.
+- Integrationstests erfolgreich ausgeführt.
+- Nächster Schritt: PUT /api/profile/ich.
 - Spring Boot auf `4.1.2` aktualisiert; Java 25 und Maven bleiben unverändert.
 - Registrierung, Anmeldung, Abmeldung, Session-/CSRF-Lebenszyklus und einheitliche Fehlerantworten weiter abgesichert.
 - Migration V3 (`uq_benutzer_email_lower` auf `lower(benutzer.e_mail)`) vorhanden; reale Unique-Constraint-Verletzung und gezielte Zuordnung zu HTTP `409 EMAIL_ALREADY_EXISTS` in Tests berücksichtigt.
@@ -207,7 +249,7 @@ Neue wichtige Entscheidungen sollen hier dokumentiert werden, sobald sie währen
 Vorhandene MockMvc-Tests: erfolgreicher Registrierungs-/Sessionfluss, `401` ohne Session, `403` ohne CSRF; der Entwickler meldet nach Korrekturen erfolgreiche Testläufe. Die älteren ZIP-Dateien enthalten die zwei jüngsten Code-Korrekturen noch nicht.
 Nächste Arbeiten: `POST /api/anmeldung`, `POST /api/abmeldung`, Fehler-/Sicherheits-/Rollback-Tests und isolierte Testdatenbank (Testcontainers). Keine neue Migration und keine automatische Git-Änderung durch diese Dokumentationsaktualisierung.
 
-### 2026-09-30 – Kontrollierte Frontend-Designüberarbeitung
+### 2026-09-30 – kontrollierte Frontend-Designüberarbeitung
 Vorhandene Komponenten und Architektur erhalten; Start und Anzeigenliste gezielter gewichtet, Navigation und mobile Aktionen lesbarer gestaltet, wiederholte dekorative Flächen reduziert.
 Gemeinsame Design-Tokens, Feldkontraste, Fehler-/Hinweiszuordnung und Dialogfokus verbessert. Kurze CSS-Übergänge ergänzen das vorhandene Motion-Setup mit Reduced-Motion-Unterstützung.
 Kontakt-/Verwaltungsaktionen erscheinen mobil vor langen Anzeigentexten. Postfach und Verlauf scrollen getrennt; explizites Aktualisieren lädt auch die Nachrichten des geöffneten Gesprächs.

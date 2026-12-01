@@ -2,6 +2,7 @@
 package de.edameh.anzeige.repository;
 
 import de.edameh.anzeige.domain.Anzeige;
+import de.edameh.anzeige.domain.Anzeigenstatus;
 import jakarta.persistence.LockModeType;
 import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Page;
@@ -49,7 +50,15 @@ public interface AnzeigeRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM Anzeige a WHERE a.id = :id")
     Optional<Anzeige> findByIdForUpdate( @Param("id") Long id);
-
+//----------------------------------------------------------------------------
+    /**
+     * Zählt die nicht gelöschten anzeigen eines benutzers
+     * mit dem angegebenen Status
+     */
+    long countByEigentuemer_IdAndStatusAndGeloeschtAmIsNull(
+            Long benutzerId,
+            Anzeigenstatus status
+    );
 
 
 

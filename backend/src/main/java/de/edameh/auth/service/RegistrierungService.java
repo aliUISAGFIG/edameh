@@ -22,13 +22,13 @@ public class RegistrierungService {
     private final PasswordEncoder passwordEncoder;
     private final ProfilRepository profilRepository;
 
-    @Transactional // نمیزاره نصف متد اجرا بشه و نصف نشه و کل متود رو یک عملیات واحد میکنه
+    @Transactional
     public BenutzerResponse registrierung(RegistrierungRequest registergRequest) {
 
         if (!registergRequest.passwort().equals(registergRequest.passwortBestaetigung())) {
             throw new PasswortBestaetigungException();
         }
-        //wenn das E-Mail schon exsistiert wird Exception geworfen
+
         if (benutzerRepository.existsByeMailIgnoreCase(registergRequest.eMail())) {
             throw new EmailBereitsRegistriertException();
         }

@@ -47,7 +47,7 @@ Ein `Profil` enthält die öffentlich sichtbaren Informationen eines Benutzers.
 - id
 - ueberMich
 - standort
-- arbeitsweisen
+- arbeitsweise
 - githubLink
 - linkedinLink
 - erstelltAm
