@@ -5,6 +5,7 @@ import de.edameh.auth.exception.EmailBereitsRegistriertException;
 import de.edameh.auth.exception.PasswortBestaetigungException;
 import de.edameh.auth.exception.UngueltigeAnmeldedatenException;
 import de.edameh.common.dto.ApiFehlerResponse;
+import de.edameh.profile.ProfilEingabeException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
@@ -191,6 +192,24 @@ public class GlobalExceptionHandler {
                 Map.of(feld, meldung)
         );
     }
+
+    @ExceptionHandler(ProfilEingabeException.class)
+    public ResponseEntity<ApiFehlerResponse> profilEingabeFehler(
+            ProfilEingabeException exception ,
+            HttpServletRequest request
+    ){
+
+        return fehler(
+                HttpStatus.BAD_REQUEST,
+                "VALIDATION_ERROR",
+                exception.getMessage(),
+                request,
+                exception.getFieldErrors()
+
+        );
+
+    }
+
 
     private ResponseEntity<ApiFehlerResponse> fehler(
             HttpStatusCode status,

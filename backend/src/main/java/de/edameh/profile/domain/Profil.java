@@ -36,7 +36,7 @@ public class Profil {
     private LocalDateTime erstelltAm;
 
     @Column(name = "ueber_mich", columnDefinition = "text")
-    private String uberMich;
+    private String ueberMich;
 
     @Column(name = "standort", length = 120)
     private String standort;
@@ -57,8 +57,7 @@ public class Profil {
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "profil_technologien",
-            joinColumns = @JoinColumn(name = "profil_id", nullable = false
-            ),
+            joinColumns = @JoinColumn(name = "profil_id", nullable = false),
             inverseJoinColumns = @JoinColumn(name = "technologie_id", nullable = false
             )
     )
@@ -86,6 +85,44 @@ public class Profil {
     public void setTechnologien(@NonNull Set<Technologie> technologiens) {
         this.technologien = technologiens;
     }
+
+
+    public void bearbeiten(
+            String ueberMich,
+            String standort,
+            Arbeitsweise arbeitsweise,
+            String githubLink,
+            String linkedinLink,
+            Set<Technologie> technologien
+    ) {
+
+        Set<Technologie> neueTechnologien =
+                Set.copyOf(technologien);
+
+        if (neueTechnologien.size() > 20) {
+            throw new IllegalArgumentException(
+                    "Ein Profil darf höchstens 20 Technologien enthalten."
+            );
+        }
+
+        this.ueberMich = ueberMich;
+        this.standort = standort;
+        this.arbeitsweise = arbeitsweise;
+        this.githubLink = githubLink;
+        this.linkedinLink = linkedinLink;
+
+        // Die bestehende Hibernate-Collection beibehalten.
+        if (!this.technologien.equals(neueTechnologien)) {
+
+            this.technologien.clear();
+            this.technologien.addAll(neueTechnologien);
+        }
+
+        this.aktualisiertAm = LocalDateTime.now();
+    }
+
 }
+
+
 
 

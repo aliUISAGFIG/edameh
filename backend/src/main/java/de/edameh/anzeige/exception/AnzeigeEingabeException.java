@@ -1,7 +1,10 @@
 package de.edameh.anzeige.exception;
 
+import lombok.Getter;
+
 import java.util.Map;
 
+@Getter
 public class AnzeigeEingabeException extends RuntimeException {
 
     private final Map<String, String> fieldErrors;
@@ -14,7 +17,4 @@ public class AnzeigeEingabeException extends RuntimeException {
         this.fieldErrors = Map.of(field, nachricht);
     }
 
-    public Map<String, String> getFieldErrors() {
-        return fieldErrors;
-    }
 }

@@ -157,6 +157,15 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 - Aktive Anzeigen werden ohne Soft Deletes gezählt.
 - Unterhaltungen werden vorerst über eine Native Query
   im ProfilRepository gezählt.
+- PUT (/api/profile/ich) ist implementiert.
+- Benutzer und Profil werden atomar innerhalb einer
+  gemeinsamen Transaktion aktualisiert.
+- Profiländerungen verwenden PESSIMISTIC_WRITE.
+- Profile unterstützen maximal 20 Technologien.
+- Eine leere Technologieliste ist zulässig.
+- Unbekannte und doppelte Technologie-IDs werden abgelehnt.
+- Leere optionale Texte werden zu null normalisiert.
+- Profillinks sind auf HTTP und HTTPS beschränkt.
 
 ### Technologien
 
@@ -186,33 +195,29 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 
 ## Aktueller Arbeitsschritt
 
-Das Modul Anzeige ist vollständig implementiert.
+Die Module Authentifizierung, Kategorie, Technologie
+und Anzeige sind implementiert.
 
-Das Modul Profil befindet sich in der Entwicklung.
-(GET /api/profile/ich) ist implementiert und getestet.
- 
-Die Profil-Entity enthält alle vorgesehenen Profilfelder
-sowie die ManyToMany-Beziehung zu Technologien.
+Im Modul Profil sind folgende Endpoints implementiert
+und laut Entwickler erfolgreich getestet:
 
----
+- GET /api/profile/ich
+- PUT /api/profile/ich
+
+Die öffentliche Profilansicht steht noch aus.
 
 ## Nächster Schritt
 
-1. Eigenes Profil bearbeiten:
-   PUT /api/profile/ich
-
-2. Öffentliches Profil implementieren:
+1. Öffentliches Profil implementieren:
    GET /api/profile/{benutzerId}
 
-3. Unterhaltungsmodul implementieren.
+2. Unterhaltungsmodul implementieren.
 
-4. Nachrichtenmodul implementieren.
+3. Nachrichtenmodul implementieren.
 
-5. Backend vollständig überprüfen.
+4. Backend vollständig überprüfen.
 
-6. Frontend mit dem echten Backend verbinden.
-
----
+5. Frontend mit dem echten Backend verbinden.
 
 ## Offene Entscheidungen
 
