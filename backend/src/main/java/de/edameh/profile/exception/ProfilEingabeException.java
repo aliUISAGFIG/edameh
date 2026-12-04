@@ -1,4 +1,4 @@
-package de.edameh.profile;
+package de.edameh.profile.exception;
 
 import lombok.Getter;
 

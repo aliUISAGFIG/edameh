@@ -664,6 +664,16 @@ Der Endpoint darf ausschließlich für `ACTIVE`, nicht gelöschte Anzeigen verwe
 * Pro Anzeige und Interessent höchstens eine Unterhaltung.
 * Bestehende Unterhaltung wird nur bei `ACTIVE`, nicht gelöschter Anzeige wiederverwendet.
 * Bestehende Unterhaltungen werden direkt über die Unterhaltungs-Endpunkte geöffnet, insbesondere `GET /api/unterhaltungen/{id}`. Bei geschlossenen Anzeigen wird dazu nicht dieser Start-Endpoint verwendet.
+* Das öffentliche Profil ist ohne Anmeldung abrufbar.
+- Die Benutzer-ID wird aus dem URL-Pfad bestimmt.
+- Persönliche Statistiken werden nicht ausgegeben.
+- E-Mail-Adresse und Passwort-Hash werden nicht ausgegeben.
+- Optionale Profilfelder dürfen null sein.
+- Technologien werden alphabetisch sortiert.
+- Ein fehlender Benutzer oder ein fehlendes Profil
+  führt zu 404 Not Found.
+
+**Fehler:** `404`
 
 \---
 

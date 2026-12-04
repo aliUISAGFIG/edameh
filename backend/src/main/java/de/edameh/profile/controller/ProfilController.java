@@ -3,6 +3,7 @@ package de.edameh.profile.controller;
 
 import de.edameh.auth.security.AngemeldeterBenutzer;
 import de.edameh.profile.dto.EigenesProfilResponse;
+import de.edameh.profile.dto.OeffentlichesProfilResponse;
 import de.edameh.profile.dto.ProfilEingabeRequest;
 import de.edameh.profile.service.ProfilService;
 import jakarta.validation.Valid;
@@ -55,4 +56,14 @@ public class ProfilController {
         profilService.eigenesProfilBearbeiten(benutzer.id(), request);
 
     }
+    @GetMapping("/{benutzerId:[0-9]+}")
+    public OeffentlichesProfilResponse oeffentlichesProfil
+            (@PathVariable("benutzerId") Long benutzerId){
+
+        return profilService.oeffentlichesProfil(benutzerId);
+
+
+    }
+
+
 }

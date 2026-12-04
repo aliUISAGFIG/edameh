@@ -5,7 +5,7 @@ import de.edameh.auth.exception.EmailBereitsRegistriertException;
 import de.edameh.auth.exception.PasswortBestaetigungException;
 import de.edameh.auth.exception.UngueltigeAnmeldedatenException;
 import de.edameh.common.dto.ApiFehlerResponse;
-import de.edameh.profile.ProfilEingabeException;
+import de.edameh.profile.exception.ProfilEingabeException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;

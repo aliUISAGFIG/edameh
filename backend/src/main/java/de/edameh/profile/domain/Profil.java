@@ -8,11 +8,9 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.jspecify.annotations.NonNull;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.Set;
 
 @Entity
@@ -81,12 +79,6 @@ public class Profil {
     }
 
 
-
-    public void setTechnologien(@NonNull Set<Technologie> technologiens) {
-        this.technologien = technologiens;
-    }
-
-
     public void bearbeiten(
             String ueberMich,
             String standort,
@@ -105,19 +97,17 @@ public class Profil {
             );
         }
 
-        this.ueberMich = ueberMich;
-        this.standort = standort;
-        this.arbeitsweise = arbeitsweise;
-        this.githubLink = githubLink;
-        this.linkedinLink = linkedinLink;
-
-        // Die bestehende Hibernate-Collection beibehalten.
         if (!this.technologien.equals(neueTechnologien)) {
 
             this.technologien.clear();
             this.technologien.addAll(neueTechnologien);
         }
 
+        this.ueberMich = ueberMich;
+        this.standort = standort;
+        this.arbeitsweise = arbeitsweise;
+        this.githubLink = githubLink;
+        this.linkedinLink = linkedinLink;
         this.aktualisiertAm = LocalDateTime.now();
     }
 

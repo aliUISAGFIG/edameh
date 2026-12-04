@@ -42,6 +42,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/registrierung").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/anmeldung").permitAll()
                         .requestMatchers(HttpMethod.GET , "/api/anzeigen").permitAll()
+                        .requestMatchers(HttpMethod.GET , "/api/profile/{benutzerId:[0-9]+}").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)

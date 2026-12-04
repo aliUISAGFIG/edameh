@@ -2,43 +2,14 @@
 
 ## Aktueller Stand
 Die Module Authentifizierung, Benutzer, Kategorie,
-Technologie und Anzeige sind implementiert.
+Technologie, Anzeige und Profil sind implementiert.
 
-Das eigene Profil kann über GET /api/profile/ich
-einschließlich berechneter Statistiken abgerufen werden.
+Eigene Profile können abgerufen und bearbeitet werden.
+Öffentliche Profile sind auch ohne Anmeldung sichtbar.
 
 Flyway-Migrationen V1 bis V5 sind vorhanden.
 
-Alle Backend-Tests wurden laut Entwickler erfolgreich
-ausgeführt. Die echte Frontend-Backend-Anbindung
-steht noch aus.
-
-Implementierte Authentifizierungs- und Benutzer-Endpunkte:
-- `GET /api/csrf`: CSRF-Token bereitstellen.
-- `POST /api/registrierung`: Benutzer und leeres Profil transaktional erstellen, Passwort mit BCrypt kodieren und automatisch per HTTP-Session anmelden (`201 Created`).
-- `POST /api/anmeldung`: vorhandenen Benutzer anhand E-Mail laden und Passwort mit `PasswordEncoder.matches(...)` prüfen; bei Erfolg HTTP-Session herstellen (`200 OK`), bei ungültigen Zugangsdaten `401`.
-- `POST /api/abmeldung`: Session/SecurityContext beenden und CSRF-Token löschen (`204 No Content`).
-- `GET /api/benutzer/ich`: Benutzeridentität aus der Session verwenden und aktuelle Daten als `BenutzerResponse` ohne Passwort/Hash liefern (ohne Anmeldung `401`).
-
-Spring Security verwendet `JSESSIONID`, einen serverseitigen `SecurityContext`, Cookie-basierten CSRF-Schutz (`XSRF-TOKEN`/`X-XSRF-TOKEN`) mit `csrf.spa()` sowie CORS für `http://localhost:5173`; kein JWT. Die zentrale API-Fehlerbehandlung umfasst Validierungs-, Anmeldungs-, Autorisierungs- und Datenbankfehler. SQLSTATE `23505` wird nur bei den bekannten E-Mail-Eindeutigkeitsbedingungen als `409 EMAIL_ALREADY_EXISTS` behandelt.
-Integrationstests verwenden MockMvc und eine isolierte PostgreSQL-Instanz mittels Testcontainers (Profil `test`, dynamische DataSource-Konfiguration). Laut Entwickler wurden nach der letzten Korrektur **16 Backend-Tests erfolgreich** mit `./mvnw test` ausgeführt (Stand 2026-11-20). Diese Angabe beruht auf dem gemeldeten lokalen Testlauf; sie wurde beim Dokumentations-Update nicht selbst erneut ausgeführt.
-
-Unter `frontend/` ist eine React-/TypeScript-SPA mit Vite, deutscher Oberfläche, responsiven Ansichten und hellem/dunklem Design implementiert.
-Die kontrollierte Frontend-Designüberarbeitung vom 30.09.2026 ist dokumentiert; die Browser-Abnahme bleibt offen (`docs/design/frontend-review.md`). Das Frontend verwendet aktuell eine separate MSW-Mock-API. Die echte Frontend-Backend-Anbindung wurde noch nicht abgeschlossen.
-`docs/design/api-contract.md` bleibt die verbindliche API-Quelle. Die spätere Anbindung erfolgt Feature für Feature über den zentralen HTTP-Client mit Cookie-Session und CSRF.
-
-Folgende Dokumente sind vorhanden:
-
-- `docs/product/problem-statement.md`
-- `docs/product/mvp.md`
-- `docs/product/user-flows.md`
-- `docs/design/api-contract.md`
-- `docs/design/domaenenmodell.md`
-- `docs/design/datenbankentwurf.md`
-- `docs/design/projektvorbereitung.md`
-- `docs/design/frontend-vorgaben.md`
-
-Das Spring-Boot-Projekt liegt unter `backend/` (Java 25, Spring Boot 4.1.2). Entwicklungsprofil `local` und Testprofil `test` verwenden getrennte PostgreSQL-Instanzen. Die Module `auth`, `benutzer` und die initiale Profilanlage sind implementiert; Fachfunktionen für Profilbearbeitung, Kategorien, Technologien, Anzeigen, Unterhaltungen und Nachrichten folgen.
+Die echte Frontend-Backend-Anbindung steht noch aus.
 
 ---
 
@@ -166,6 +137,13 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 - Unbekannte und doppelte Technologie-IDs werden abgelehnt.
 - Leere optionale Texte werden zu null normalisiert.
 - Profillinks sind auf HTTP und HTTPS beschränkt.
+- - GET /api/profile/{benutzerId} ist implementiert.
+- Öffentliche Profile sind ohne Anmeldung abrufbar.
+- Persönliche Statistiken und sensible Benutzerdaten
+  werden nicht öffentlich ausgegeben.
+- Nur der numerische GET-Profilpfad ist öffentlich.
+- GET und PUT (/api/profile/ich) bleiben geschützt.
+- Fehlende Profile führen zu 404 Not Found.
 
 ### Technologien
 
@@ -195,29 +173,31 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 
 ## Aktueller Arbeitsschritt
 
-Die Module Authentifizierung, Kategorie, Technologie
-und Anzeige sind implementiert.
+Die Module Authentifizierung, Benutzer, Kategorie,
+Technologie, Anzeige und Profil sind abgeschlossen.
 
-Im Modul Profil sind folgende Endpoints implementiert
-und laut Entwickler erfolgreich getestet:
+Implementierte Profil-Endpunkte:
 
 - GET /api/profile/ich
 - PUT /api/profile/ich
+- GET /api/profile/{benutzerId}
 
-Die öffentliche Profilansicht steht noch aus.
+Die Profil-Endpunkte sind implementiert und getestet.
+
+Als Nächstes wird das Unterhaltungsmodul entwickelt.
 
 ## Nächster Schritt
 
-1. Öffentliches Profil implementieren:
-   GET /api/profile/{benutzerId}
-
-2. Unterhaltungsmodul implementieren.
-
-3. Nachrichtenmodul implementieren.
-
-4. Backend vollständig überprüfen.
-
-5. Frontend mit dem echten Backend verbinden.
+1. Unterhaltung-Entity und Repository implementieren.
+2. Unterhaltung starten:
+   POST /api/anzeigen/{anzeigeId}/unterhaltungen
+3. Eigene Unterhaltungen abrufen:
+   GET /api/unterhaltungen
+4. Einzelne Unterhaltung abrufen:
+   GET /api/unterhaltungen/{id}
+5. Nachrichtenmodul implementieren.
+6. Backend vollständig überprüfen.
+7. Frontend mit dem echten Backend verbinden.
 
 ## Offene Entscheidungen
 

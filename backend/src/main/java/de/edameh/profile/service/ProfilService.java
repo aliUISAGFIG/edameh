@@ -3,7 +3,8 @@ package de.edameh.profile.service;
 
 import de.edameh.anzeige.domain.Anzeigenstatus;
 import de.edameh.anzeige.repository.AnzeigeRepository;
-import de.edameh.profile.ProfilEingabeException;
+import de.edameh.profile.dto.OeffentlichesProfilResponse;
+import de.edameh.profile.exception.ProfilEingabeException;
 import de.edameh.profile.domain.Profil;
 import de.edameh.profile.dto.EigenesProfilResponse;
 import de.edameh.profile.dto.ProfilEingabeRequest;
@@ -72,6 +73,24 @@ public class ProfilService {
                 request.githubLink(),
                 request.linkedinLink(),
                 technologien
+        );
+
+    }
+
+    @Transactional(readOnly = true)
+    public OeffentlichesProfilResponse oeffentlichesProfil(Long benuttzerId) {
+
+        Profil profil = suchProfil(benuttzerId);
+
+        return new OeffentlichesProfilResponse(
+                profil.getBenutzer().getId(),
+                profil.getBenutzer().getAnzeigename(),
+                profil.getUeberMich(),
+                profil.getStandort(),
+                profil.getArbeitsweise(),
+                profil.getGithubLink(),
+                profil.getLinkedinLink(),
+                alsTechnologieResponses(profil)
         );
 
     }
