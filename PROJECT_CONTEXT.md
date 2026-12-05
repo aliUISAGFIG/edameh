@@ -116,6 +116,19 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 - Bei `CLOSED` oder gelöschten Anzeigen liefert der Start-Endpoint immer `409 Conflict`, auch wenn bereits eine Unterhaltung existiert.
 - Bestehende Unterhaltungen bleiben nach dem Schließen einer Anzeige verfügbar.
 - Bestehende Unterhaltungen werden direkt über die Unterhaltungs-Endpunkte geöffnet, insbesondere `GET /api/unterhaltungen/{id}`, nicht über den Start-Endpoint bei geschlossenen Anzeigen.
+- Unterhaltung-Entity und UnterhaltungRepository
+    sind implementiert.
+- Neue Unterhaltungen liefern 201 Created.
+- Bestehende Unterhaltungen liefern 200 OK.
+- Der Eigentümer wird aus der Anzeige übernommen.
+- Der Interessent wird aus der Session bestimmt.
+- PESSIMISTIC_WRITE schützt den Startvorgang
+  vor konkurrierenden Änderungen.
+- Die Unique Constraint verhindert doppelte
+  Unterhaltungen pro Anzeige und Interessent.
+- Neue Unterhaltungen enthalten zunächst keine Nachrichten.
+- Geschlossene und gelöschte Anzeigen liefern
+  409 ADVERTISEMENT_CLOSED.
 ### Anzeigename und Profilbearbeitung
 - Der Anzeigename darf über `PUT /api/profile/ich` als `anzeigename` bearbeitet werden.
 - Die Validierung bleibt bei 3–50 Zeichen.
@@ -126,8 +139,8 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 - Die Profilstatistik wird dynamisch berechnet.
 - Das Mitgliedsdatum stammt aus benutzer. erstellt_am.
 - Aktive Anzeigen werden ohne Soft Deletes gezählt.
-- Unterhaltungen werden vorerst über eine Native Query
-  im ProfilRepository gezählt.
+- Die Anzahl der Unterhaltungen wird über
+  das UnterhaltungRepository berechnet.
 - PUT (/api/profile/ich) ist implementiert.
 - Benutzer und Profil werden atomar innerhalb einer
   gemeinsamen Transaktion aktualisiert.
@@ -137,7 +150,7 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 - Unbekannte und doppelte Technologie-IDs werden abgelehnt.
 - Leere optionale Texte werden zu null normalisiert.
 - Profillinks sind auf HTTP und HTTPS beschränkt.
-- - GET /api/profile/{benutzerId} ist implementiert.
+- GET /api/profile/{benutzerId} ist implementiert.
 - Öffentliche Profile sind ohne Anmeldung abrufbar.
 - Persönliche Statistiken und sensible Benutzerdaten
   werden nicht öffentlich ausgegeben.
@@ -256,7 +269,7 @@ API-Vertrag unverändert; offene Gesprächsdetails auf Benutzerwunsch zurückges
 - Zugriff auf Anzeigendetails nach Status, Soft Delete und Unterhaltungsteilnahme festgelegt.
 - Start-Endpoint auf aktive, nicht gelöschte Anzeigen begrenzt; bei geschlossenen oder gelöschten Anzeigen immer `409 Conflict`, auch bei bestehender Unterhaltung.
 - Direkter Zugriff auf bestehende Unterhaltungen über die Unterhaltungs-Endpunkte dokumentiert.
-- Bearbeitung des Anzeigenamens über den Profil-Endpoint bei unveränderter Speicherung in `benutzer` und Validierung von 3–50 Zeichen festgelegt.
+- Bearbeitung des Anzeigenamens über den Profil-Endpoint bei unveränderter Speicherung in `benutzer` und Validierung von 3 bis 50 Zeichen festgelegt.
 - API-Vertrag, Domänenmodell, User Flows, Datenbankentwurf und Frontend-Vorgaben abgeglichen. Die Backend-Implementierung hat weiterhin nicht begonnen.
 ### 2026-11-19 – Authentifizierung und E-Mail-Eindeutigkeit
 
@@ -267,6 +280,21 @@ API-Vertrag unverändert; offene Gesprächsdetails auf Benutzerwunsch zurückges
 - Alle 12 Backend-Tests erfolgreich ausgeführt.
 - Flyway-Migration V3 ergänzt: eindeutiger Index auf `lower(benutzer.e_mail)` zur Durchsetzung der E-Mail-Eindeutigkeit unabhängig von Groß-/Kleinschreibung.
 - Nächster Schritt: Datenbankseitige Unique-Constraint-Verletzungen gezielt behandeln und als `409 Conflict` zurückgeben; anschließend Integrationstests mit echter PostgreSQL-Constraint-Verletzung.
+- 
+### 2026-12-04 – Unterhaltung starten
+
+- Unterhaltung-Entity und Repository implementiert.
+- Start-Endpoint für Unterhaltungen erstellt.
+- Wiederverwendung bestehender Unterhaltungen umgesetzt.
+- Dynamische HTTP-Statuscodes 200 und 201 implementiert.
+- Pessimistische Sperre für den Startvorgang verwendet.
+- Geschlossene und gelöschte Anzeigen ausgeschlossen.
+- Doppelte Unterhaltungen durch Unique Constraint verhindert.
+- Native Queries aus ProfilRepository und AnzeigeRepository
+  durch Methoden im UnterhaltungRepository ersetzt.
+- Parallele Startanfragen und Datenbank-Constraints getestet.
+- Integrationstests erfolgreich ausgeführt.
+- Nächster Schritt: GET /api/unterhaltungen.
 
 ### Initialer Stand
 

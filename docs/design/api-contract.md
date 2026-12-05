@@ -656,6 +656,19 @@ Der Endpoint darf ausschließlich für `ACTIVE`, nicht gelöschte Anzeigen verwe
   "anzeigeId": 15
 }
 ```
+- Die Interessenten-ID wird ausschließlich aus der Session bestimmt.
+- Der Eigentümer wird aus der referenzierten Anzeige übernommen.
+- Eine neue Unterhaltung enthält zunächst keine Nachrichten.
+- Eine nicht vorhandene Anzeige liefert 404 NOT_FOUND.
+- Geschlossene und gelöschte Anzeigen liefern
+  409 ADVERTISEMENT_CLOSED.
+- Eigene Anzeigen liefern 409 CONFLICT.
+- Die Anzeige wird während des Startvorgangs
+  pessimistisch gesperrt.
+- Gleichzeitige Startanfragen desselben Interessenten
+  dürfen keine doppelten Unterhaltungen erzeugen.
+
+**Fehler:** `401`, `403`, `404`, `409`
 
 ### Geschäftsregeln
 

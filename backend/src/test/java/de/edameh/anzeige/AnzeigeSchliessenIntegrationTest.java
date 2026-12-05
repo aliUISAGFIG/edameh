@@ -374,7 +374,7 @@ public class AnzeigeSchliessenIntegrationTest extends AbstractPostgresIntegratio
         TestTransaction.flagForCommit();
         TestTransaction.end();
 
-        TransactionTemplate transaktion =
+        TransactionTemplate erstetransaktion =
                 new TransactionTemplate(transactionManager);
 
         TransactionTemplate zweiteTransaktion =
@@ -401,7 +401,7 @@ public class AnzeigeSchliessenIntegrationTest extends AbstractPostgresIntegratio
         );
 
         try {
-            transaktion.executeWithoutResult(_ -> {
+            erstetransaktion.executeWithoutResult(_ -> {
 
                 // Transaction اول آگهی را قفل می‌کند و می‌بندد
                 anzeigeService.anzeigeSchliessen(
@@ -460,7 +460,7 @@ public class AnzeigeSchliessenIntegrationTest extends AbstractPostgresIntegratio
         } finally {
 
             // چون این تست Commit واقعی دارد، داده‌ها را دستی پاک می‌کنیم.
-            transaktion.executeWithoutResult(_ -> {
+            erstetransaktion.executeWithoutResult(_ -> {
 
                 jdbcTemplate.update(
                         "DELETE FROM anzeige_technologien WHERE anzeige_id = ?",

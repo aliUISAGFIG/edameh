@@ -30,23 +30,6 @@ public interface AnzeigeRepository
     Optional<Anzeige> findByIdAndGeloeschtAmIsNull(Long id);
 
 //-------------------------------------------------------------------
-    @Query(value = """
-        SELECT EXISTS (
-            SELECT 1
-            FROM unterhaltungen u
-            WHERE u.anzeige_id = :anzeigeId
-              AND (
-                  u.eigentuemer_id = :benutzerId
-                  OR u.interessent_id = :benutzerId
-              )
-        )
-        """, nativeQuery = true)
-    boolean istUnterhaltungsteilnehmer(
-            @Param("anzeigeId") Long anzeigeId,
-            @Param("benutzerId") Long benutzerId
-    );
-
-//---------------------------------------------------------------------
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM Anzeige a WHERE a.id = :id")
     Optional<Anzeige> findByIdForUpdate( @Param("id") Long id);

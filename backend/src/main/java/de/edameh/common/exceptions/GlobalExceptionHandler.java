@@ -6,6 +6,7 @@ import de.edameh.auth.exception.PasswortBestaetigungException;
 import de.edameh.auth.exception.UngueltigeAnmeldedatenException;
 import de.edameh.common.dto.ApiFehlerResponse;
 import de.edameh.profile.exception.ProfilEingabeException;
+import de.edameh.unterhaltung.exception.AnzeigeNichtVerfuegbarException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
@@ -14,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestHandler;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -175,6 +177,7 @@ public class GlobalExceptionHandler {
 
 
     }
+
     //این برای زمانی است که اسپرینگ تایپ ورودی رو نتونه تبدیل کنه
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiFehlerResponse> ungueltigerParameter(
@@ -195,9 +198,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ProfilEingabeException.class)
     public ResponseEntity<ApiFehlerResponse> profilEingabeFehler(
-            ProfilEingabeException exception ,
+            ProfilEingabeException exception,
             HttpServletRequest request
-    ){
+    ) {
 
         return fehler(
                 HttpStatus.BAD_REQUEST,
@@ -207,6 +210,22 @@ public class GlobalExceptionHandler {
                 exception.getFieldErrors()
 
         );
+
+    }
+
+    @ExceptionHandler(AnzeigeNichtVerfuegbarException.class)
+    public ResponseEntity<ApiFehlerResponse> anzeigeNichtVerfugbar(
+            AnzeigeNichtVerfuegbarException exception,
+            HttpServletRequest request
+    ) {
+        return fehler(
+                HttpStatus.CONFLICT,
+                "ADVERTISEMENT_CLOSED",
+                exception.getMessage(),
+                request,
+                Map.of()
+        );
+
 
     }
 

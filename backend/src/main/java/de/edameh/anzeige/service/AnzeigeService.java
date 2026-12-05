@@ -14,6 +14,7 @@ import de.edameh.kategorie.domain.Kategorie;
 import de.edameh.kategorie.repository.KategorieRepository;
 import de.edameh.technologie.domain.Technologie;
 import de.edameh.technologie.repository.TechnologieRepository;
+import de.edameh.unterhaltung.repository.UnterhaltungRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,7 @@ public class AnzeigeService {
     private final KategorieRepository kategorieRepository;
     private final TechnologieRepository technologieRepository;
     private final AnzeigeRepository anzeigeRepository;
+    private final UnterhaltungRepository unterhaltungRepository;
 
 
     @Transactional
@@ -299,7 +301,7 @@ public class AnzeigeService {
             return;
         }
 
-        if (anzeigeRepository.istUnterhaltungsteilnehmer(
+        if (unterhaltungRepository.existsByAnzeige_IdAndInteressent_Id(
                 anzeige.getId(),
                 benutzerId
         )) {

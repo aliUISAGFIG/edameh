@@ -12,6 +12,7 @@ import de.edameh.profile.repository.ProfilRepository;
 import de.edameh.technologie.domain.Technologie;
 import de.edameh.technologie.dto.TechnologieResponse;
 import de.edameh.technologie.repository.TechnologieRepository;
+import de.edameh.unterhaltung.repository.UnterhaltungRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class ProfilService {
     private final ProfilRepository profilRepository;
     private final AnzeigeRepository anzeigeRepository;
     private final TechnologieRepository technologieRepository;
+    private final UnterhaltungRepository unterhaltungRepository;
 
 
     @Transactional(readOnly = true)
@@ -138,7 +140,7 @@ public class ProfilService {
                 anzeigeRepository.countByEigentuemer_IdAndStatusAndGeloeschtAmIsNull(benutzerId, Anzeigenstatus.ACTIVE);
 
         long anzahlUnterhaltungen
-                = profilRepository.zaehleUnterhaltungen(benutzerId);
+                = unterhaltungRepository.zaehleUnterhaltungen(benutzerId);
 
         return new EigenesProfilResponse.StatistikResponse(
                 anzahlAnzeigen,

@@ -17,17 +17,6 @@ public interface ProfilRepository extends JpaRepository<Profil,Long> {
     Optional<Profil> findByBenutzer_Id(Long benutzer_id);
 
 
-    @Query(value = """
-            SELECT COUNT(*)
-            FROM unterhaltungen
-            WHERE eigentuemer_id = :benutzerId
-               OR interessent_id = :benutzerId
-            """, nativeQuery = true)
-    long zaehleUnterhaltungen(
-            @Param("benutzerId") Long benutzerId
-    );
-
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
         SELECT p

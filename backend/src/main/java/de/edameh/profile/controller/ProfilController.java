@@ -56,9 +56,10 @@ public class ProfilController {
         profilService.eigenesProfilBearbeiten(benutzer.id(), request);
 
     }
+
     @GetMapping("/{benutzerId:[0-9]+}")
     public OeffentlichesProfilResponse oeffentlichesProfil
-            (@PathVariable("benutzerId") Long benutzerId){
+            (@PathVariable("benutzerId") Long benutzerId) {
 
         return profilService.oeffentlichesProfil(benutzerId);
 
