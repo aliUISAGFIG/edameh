@@ -4,12 +4,17 @@
 Die Module Authentifizierung, Benutzer, Kategorie,
 Technologie, Anzeige und Profil sind implementiert.
 
-Eigene Profile können abgerufen und bearbeitet werden.
-Öffentliche Profile sind auch ohne Anmeldung sichtbar.
+Das Modul Unterhaltung befindet sich in der Entwicklung.
 
-Flyway-Migrationen V1 bis V5 sind vorhanden.
+Unterhaltungen können gestartet und aufgelistet werden.
+Neue Unterhaltungen werden ausschließlich gemeinsam
+mit ihrer ersten Nachricht erstellt.
 
-Die echte Frontend-Backend-Anbindung steht noch aus.
+157 Backend-Tests erfolgreich, keine Fehler.
+Flyway-Migrationen V1 bis V7 vorhanden.
+
+Die Anpassung des Frontends an den neuen Start-Endpoint
+und die echte Backend-Anbindung stehen noch aus.
 
 ---
 
@@ -335,6 +340,10 @@ API-Vertrag unverändert; offene Gesprächsdetails auf Benutzerwunsch zurückges
 
 ### Nächster Schritt
 
-- GET /api/anzeigen/{id}
-- Detailansicht einer Anzeige
-- Zugriffsregeln und Integrationstests
+1. GET /api/unterhaltungen/{id}
+2. GET /api/unterhaltungen/{id}/nachrichten
+3. POST /api/unterhaltungen/{id}/nachrichten
+4. PATCH /api/unterhaltungen/{id}/gelesen
+5. Backend Review und Security Review.
+6. Frontend und Mock API anpassen.
+7. Frontend-Backend-Integration testen.

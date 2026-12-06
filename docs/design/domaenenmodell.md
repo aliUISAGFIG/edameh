@@ -243,6 +243,6 @@ Kategorie 1 ──────── 0..* Anzeige
 Anzeige 0..* ─────── 0..* Technologie
 Profil 0..* ───────── 0..* Technologie
 Anzeige 1 ─────────── 0..* Unterhaltung
-Unterhaltung 1 ────── 0..* Nachricht
+Unterhaltung 1 ────── 1..* Nachricht
 Benutzer 1 ────────── 0..* Nachricht (als Absender)
 ```

@@ -2,25 +2,31 @@ export type Arbeitsweise = 'REMOTE' | 'VOR_ORT' | 'HYBRID';
 export type Anzeigentyp = 'UNTERSTUETZUNG_GESUCHT' | 'PROJEKT_GESUCHT';
 export type Projektstand = 'IDEE_PLANUNG' | 'IN_ENTWICKLUNG' | 'PROTOTYP_VORHANDEN';
 export type Anzeigenstatus = 'ACTIVE' | 'CLOSED';
+
 export interface Katalogeintrag {
   id: number;
   name: string;
 }
+
 export interface Person {
   id: number;
   anzeigename: string;
 }
+
 export interface Benutzer extends Person {
   eMail: string;
 }
+
 export interface Anmeldung {
   eMail: string;
   passwort: string;
 }
+
 export interface Registrierung extends Anmeldung {
   anzeigename: string;
   passwortBestaetigung: string;
 }
+
 export interface Profil {
   benutzerId: number;
   anzeigename: string;
@@ -31,9 +37,15 @@ export interface Profil {
   linkedinLink: string | null;
   technologien: Katalogeintrag[];
 }
+
 export interface EigenesProfil extends Profil {
-  statistik: { aktiveAnzeigen: number; unterhaltungen: number; mitgliedSeit: string };
+  statistik: {
+    aktiveAnzeigen: number;
+    unterhaltungen: number;
+    mitgliedSeit: string;
+  };
 }
+
 export interface ProfilEingabe {
   anzeigename: string;
   ueberMich: string | null;
@@ -43,6 +55,7 @@ export interface ProfilEingabe {
   linkedinLink: string | null;
   technologieIds: number[];
 }
+
 export interface AnzeigeListe {
   id: number;
   titel: string;
@@ -55,9 +68,11 @@ export interface AnzeigeListe {
   status: Anzeigenstatus;
   erstelltAm: string;
 }
+
 export interface OeffentlicheAnzeige extends AnzeigeListe {
   anzeigename: string;
 }
+
 export interface Anzeige extends Omit<AnzeigeListe, 'beschreibungKurz'> {
   eigentuemer: Person;
   beschreibung: string;
@@ -65,6 +80,7 @@ export interface Anzeige extends Omit<AnzeigeListe, 'beschreibungKurz'> {
   projektlink: string | null;
   aktualisiertAm: string;
 }
+
 export interface AnzeigeEingabe {
   titel: string;
   beschreibung: string;
@@ -76,6 +92,7 @@ export interface AnzeigeEingabe {
   projektlink: string | null;
   technologieIds: number[];
 }
+
 export interface Seite<T> {
   content: T[];
   page: number;
@@ -83,13 +100,34 @@ export interface Seite<T> {
   totalElements: number;
   totalPages: number;
 }
+
+
 export interface UnterhaltungVorschau {
   id: number;
   anzeige: { id: number; titel: string };
   anderePerson: Person;
-  letzteNachricht: { inhalt: string; gesendetAm: string };
+  letzteNachricht: {
+    inhalt: string;
+    gesendetAm: string;
+  };
   ungeleseneNachrichten: number;
 }
+
+
+export interface UnterhaltungStartResponse {
+  id: number;
+  anzeigeId: number;
+}
+
+
+export interface UnterhaltungStartErgebnis extends UnterhaltungStartResponse {
+  neuErstellt: boolean;
+}
+
+export interface NachrichtEingabe {
+  inhalt: string;
+}
+
 export interface Nachricht {
   id: number;
   absender: Person;
@@ -97,6 +135,7 @@ export interface Nachricht {
   gesendetAm: string;
   gelesen: boolean;
 }
+
 export interface ApiFehler {
   timestamp: string;
   status: number;

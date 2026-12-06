@@ -88,6 +88,81 @@ describe('Anzeigen', () => {
     await waitFor(() => expect(db.ads[0]!.data.status).toBe('CLOSED'));
     expect(await screen.findByText('Geschlossen')).toBeVisible();
   });
+  it('erstellt eine Unterhaltung erst beim Senden der ersten Nachricht', async () => {
+    db.sessionId = 1;
+
+    const user = userEvent.setup();
+
+    renderPage(<p />, '/anzeigen/4', [
+      {
+        path: '/anzeigen/:id',
+        element: <DetailPage />,
+      },
+      {
+        path: '/nachrichten/:id',
+        element: <p>Unterhaltung geöffnet</p>,
+      },
+    ]);
+
+    const button = await screen.findByRole('button', {
+      name: 'Nachricht senden',
+    });
+
+    await waitFor(() =>
+        expect(button).toBeEnabled(),
+    );
+
+    await user.click(button);
+
+    expect(
+        screen.getByRole('dialog'),
+    ).toBeVisible();
+
+    expect(db.conversations).toHaveLength(3);
+
+    // Das Schließen des Dialogs erzeugt keine Unterhaltung.
+    await user.click(
+        screen.getByRole('button', {
+          name: 'Schließen',
+        }),
+    );
+
+    await waitFor(() =>
+        expect(
+            screen.queryByRole('dialog'),
+        ).not.toBeInTheDocument(),
+    );
+
+    expect(db.conversations).toHaveLength(3);
+
+    // Erst der Versand erzeugt die Unterhaltung.
+    await user.click(button);
+
+    await user.type(
+        screen.getByLabelText('Deine Nachricht'),
+        'Hallo, ich möchte mithelfen.',
+    );
+
+    await user.click(
+        screen.getByRole('button', {
+          name: 'Senden',
+        }),
+    );
+
+    expect(
+        await screen.findByText('Unterhaltung geöffnet'),
+    ).toBeVisible();
+
+    expect(db.conversations).toHaveLength(4);
+
+    expect(
+        db.conversations.at(-1)?.nachrichten,
+    ).toHaveLength(1);
+
+    expect(
+        db.conversations.at(-1)?.nachrichten[0]?.inhalt,
+    ).toBe('Hallo, ich möchte mithelfen.');
+  });
 });
 describe('Nachrichten', () => {
   it('sendet Text über die API und markiert nur fremde Nachrichten als gelesen', async () => {
@@ -112,4 +187,5 @@ describe('Nachrichten', () => {
     expect(last.gelesen).toBe(false);
     expect(screen.getByLabelText('Nachricht', { exact: true })).toHaveValue('');
   });
+
 });

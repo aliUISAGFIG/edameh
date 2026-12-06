@@ -56,3 +56,14 @@ export const body = (method: string, value?: unknown): RequestInit => ({
   method,
   ...(value === undefined ? {} : { body: JSON.stringify(value) }),
 });
+export async function jsonWithStatus<T>(
+    path: string,
+    init?: RequestInit,
+) {
+  const result = await response(path, init);
+
+  return {
+    data: (await result.json()) as T,
+    status: result.status,
+  };
+}

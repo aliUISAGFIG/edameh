@@ -31,6 +31,7 @@ public class ProfilService {
     private final UnterhaltungRepository unterhaltungRepository;
 
 
+
     @Transactional(readOnly = true)
     public EigenesProfilResponse eigenesProfil(Long benutzerId) {
 
@@ -61,7 +62,7 @@ public class ProfilService {
 
                                 new ResponseStatusException(
                                         HttpStatus.NOT_FOUND,
-                                        "Das angemeldete benuter konnte nicht gefunden werden"
+                                        "Profil nicht gefunden."
                                 ));
 
         Set<Technologie> technologien = ladeTechnologien(request.technologieIds());
