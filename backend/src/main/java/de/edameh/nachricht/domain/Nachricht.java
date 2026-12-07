@@ -52,15 +52,7 @@ public class Nachricht {
 
         Long absenderId = absender.getId();
 
-        boolean istTeilnehmer =
-                Objects.equals(
-                        unterhaltung.getEigentuemer().getId(),
-                        absenderId
-                )
-                        || Objects.equals(
-                        unterhaltung.getInteressent().getId(),
-                        absenderId
-                );
+        boolean istTeilnehmer = unterhaltung.istTeilnehmer(absenderId);
 
         if (absenderId == null || !istTeilnehmer) {
 

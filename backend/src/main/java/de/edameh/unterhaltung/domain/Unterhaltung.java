@@ -22,6 +22,7 @@ import java.util.Objects;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Unterhaltung {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -79,5 +80,14 @@ public class Unterhaltung {
                     "Eigentümer und Interessent dürfen nicht identisch sein."
             );
         }
+    }
+
+    public boolean istTeilnehmer(Long benutzerId){
+
+        return benutzerId != null
+                &&(
+                   Objects.equals(benutzerId, interessent.getId())
+                || Objects.equals(benutzerId, eigentuemer.getId()));
+
     }
 }

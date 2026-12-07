@@ -727,11 +727,25 @@ Der Endpoint darf ausschließlich für `ACTIVE`, nicht gelöschte Anzeigen verwe
 
 **Authentifizierung erforderlich:** Ja
 
-Nur Teilnehmer erhalten die Unterhaltung.
+**Erfolg:** `200 OK` ohne Response-Body.
 
-Bestehende Unterhaltungen werden direkt über diesen Endpoint geöffnet, auch nach dem Schließen der Anzeige. Die Übersicht wird über `GET /api/unterhaltungen` geladen.
+**Geschäftsregeln:**
 
-**Fehler:** `401`, `403`, `404`
+- Nur Eigentümer und Interessent der jeweiligen
+  Unterhaltung dürfen diese öffnen.
+- Die Benutzer-ID wird ausschließlich aus der Session bestimmt.
+- Die Teilnahme an einer anderen Unterhaltung derselben
+  Anzeige berechtigt nicht zum Zugriff.
+- Bestehende Unterhaltungen bleiben nach dem Schließen
+  oder Soft Delete einer Anzeige verfügbar.
+- Der Abruf verändert weder Nachrichten noch Lesestatus.
+- Die Nachrichten werden über einen separaten Endpoint geladen.
+
+**Fehler:**
+
+- `401 UNAUTHORIZED`
+- `403 FORBIDDEN`
+- `404 NOT_FOUND`
 
 \---
 

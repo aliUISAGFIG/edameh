@@ -67,5 +67,16 @@ public class UnterhaltungController {
 
     }
 
+    @GetMapping("/unterhaltungen/{id:[0-9]+}")
+    @ResponseStatus(HttpStatus.OK)
+    public void unterhaltungAnzeigen(
+            @PathVariable("id") Long unterhaltungId,
+            @AuthenticationPrincipal AngemeldeterBenutzer benutzerId
+    ){
+
+        unterhaltungService.unterhaltungAnzeigen(unterhaltungId , benutzerId.id());
+
+    }
+
 
 }

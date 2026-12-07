@@ -1,20 +1,12 @@
 # Project Context – Edameh
 
 ## Aktueller Stand
-Die Module Authentifizierung, Benutzer, Kategorie,
-Technologie, Anzeige und Profil sind implementiert.
-
-Das Modul Unterhaltung befindet sich in der Entwicklung.
-
-Unterhaltungen können gestartet und aufgelistet werden.
-Neue Unterhaltungen werden ausschließlich gemeinsam
-mit ihrer ersten Nachricht erstellt.
-
-157 Backend-Tests erfolgreich, keine Fehler.
-Flyway-Migrationen V1 bis V7 vorhanden.
-
-Die Anpassung des Frontends an den neuen Start-Endpoint
-und die echte Backend-Anbindung stehen noch aus.
+- 157 Backend-Tests erfolgreich.
+- 46 Frontend-Tests erfolgreich.
+- ESLint, TypeScript und Production Build erfolgreich.
+- Flyway-Migrationen V1 bis V7 vorhanden.
+- Frontend und Mock API unterstützen den Start einer
+  Unterhaltung mit der ersten Nachricht.
 
 ---
 
@@ -134,6 +126,13 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 - Neue Unterhaltungen enthalten zunächst keine Nachrichten.
 - Geschlossene und gelöschte Anzeigen liefern
   409 ADVERTISEMENT_CLOSED.
+- GET /api/unterhaltungen/{id} liefert bei berechtigtem
+    Zugriff 200 OK ohne Response-Body.
+- Nicht teilnehmende Benutzer erhalten 403 Forbidden.
+- Unbekannte Unterhaltungen liefern 404 Not Found.
+- Bestehende Unterhaltungen bleiben nach dem Schließen
+  oder Löschen der Anzeige zugänglich.
+- Der Abruf verändert keine gespeicherten Daten.
 ### Anzeigename und Profilbearbeitung
 - Der Anzeigename darf über `PUT /api/profile/ich` als `anzeigename` bearbeitet werden.
 - Die Validierung bleibt bei 3–50 Zeichen.
@@ -206,22 +205,21 @@ Als Nächstes wird das Unterhaltungsmodul entwickelt.
 
 ## Nächster Schritt
 
-1. Unterhaltung-Entity und Repository implementieren.
-2. Unterhaltung starten:
-   POST /api/anzeigen/{anzeigeId}/unterhaltungen
-3. Eigene Unterhaltungen abrufen:
-   GET /api/unterhaltungen
-4. Einzelne Unterhaltung abrufen:
-   GET /api/unterhaltungen/{id}
-5. Nachrichtenmodul implementieren.
-6. Backend vollständig überprüfen.
-7. Frontend mit dem echten Backend verbinden.
+1. Nachrichten laden:
+   GET /api/unterhaltungen/{id}/nachrichten
+
+2. Nachrichten senden:
+   POST /api/unterhaltungen/{id}/nachrichten
+
+3. Nachrichten als gelesen markieren:
+   PATCH /api/unterhaltungen/{id}/gelesen
+
+4. Backend Review und Security Review.
+
+5. Frontend-Backend-Integration testen.
 
 ## Offene Entscheidungen
 
-Keine neue Architekturentscheidung nötig. Zwei Vertragsdetails für Unterhaltungen sind offen: Darstellung der letzten Nachricht bei einem neu angelegten, leeren Gespräch und Reihenfolge der Nachrichtenseiten. Auf ausdrücklichen Benutzerwunsch werden Neuanlage leerer Gespräche im Mock und weiterführende Nachrichtenpagination vorerst nicht implementiert. Bestehende Seed-Gespräche können gelesen und fortgesetzt werden. Der API Contract wurde nicht geändert.
-
-Neue wichtige Entscheidungen sollen hier dokumentiert werden, sobald sie während der Implementierung entstehen.
 
 ---
 
@@ -300,6 +298,20 @@ API-Vertrag unverändert; offene Gesprächsdetails auf Benutzerwunsch zurückges
 - Parallele Startanfragen und Datenbank-Constraints getestet.
 - Integrationstests erfolgreich ausgeführt.
 - Nächster Schritt: GET /api/unterhaltungen.
+- 
+- ### 2026-12-07 – Zugriffskontrolle für Unterhaltungen
+
+- GET /api/unterhaltungen/{id} implementiert.
+- UnterhaltungZugriffService erstellt.
+- Zentrale Teilnehmerprüfung implementiert.
+- Domain-Methode istTeilnehmer() ergänzt.
+- Teilnehmerprüfung in Nachricht wiederverwendet.
+- Propagation.MANDATORY eingesetzt.
+- Unberechtigte Zugriffe verhindert.
+- Zugriff auf bestehende Unterhaltungen inaktiver
+  Anzeigen sichergestellt.
+- Integrationstests erfolgreich ausgeführt.
+- Nächster Schritt: Nachrichten laden.
 
 ### Initialer Stand
 

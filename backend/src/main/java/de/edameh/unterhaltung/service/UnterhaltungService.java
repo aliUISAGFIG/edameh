@@ -32,6 +32,7 @@ public class UnterhaltungService {
     private final BenutzerRepository benutzerRepository;
     private final UnterhaltungUebersichtRepository unterhaltungUebersichtRepository;
     private final NachrichtRepository nachrichtRepository;
+    private final UnterhaltungZugriffService unterhaltungZugriffService;
 
 
     public record StartErgebnis(
@@ -129,6 +130,19 @@ public class UnterhaltungService {
 
         return unterhaltungUebersichtRepository.findeEigeneUnterhaltungen(benutzerId);
 
+    }
+
+    //void , wei die methode will nur den zugriefrecht kontrollieren
+    @Transactional(readOnly = true)
+    public void unterhaltungAnzeigen(
+            Long unterhaltungId,
+            Long benutzerId
+    ) {
+
+        unterhaltungZugriffService.ladeUnterhaltungFuerTeilnehmer(
+                unterhaltungId,
+                benutzerId
+        );
     }
 
 
