@@ -1,18 +1,19 @@
 # Project Context – Edameh
 
 ## Aktueller Stand
-- 157 Backend-Tests erfolgreich.
-- 46 Frontend-Tests erfolgreich.
-- ESLint, TypeScript und Production Build erfolgreich.
-- Flyway-Migrationen V1 bis V7 vorhanden.
-- Frontend und Mock API unterstützen den Start einer
-  Unterhaltung mit der ersten Nachricht.
+GET /api/unterhaltungen/{id}/nachrichten
+ist implementiert und getestet.
+
+Nachrichten werden seitenweise geladen.
+Die erste Seite enthält die neuesten Nachrichten.
+
+Das Frontend und die Mock API verwenden
+dieselbe Reihenfolge der Nachrichten.
 
 ---
 
 ## Wichtige Architekturentscheidungen
-- Änderungen an bestehenden Anzeigen verwenden PESSIMISTIC_WRITE zur Vermeidung konkurrierender
-  Zustandsänderungen.
+- Änderungen an bestehenden Anzeigen verwenden PESSIMISTIC_WRITE zur Vermeidung konkurrierender Zustandsänderungen.
 - Architektur: Modularer Monolith
 - Backend: Java + Spring Boot
 - Build-System: Maven
@@ -25,6 +26,10 @@
 - Package-Struktur: Package by Feature
 - Lokale Datenbank: Docker Compose
 - Integrationstests: MockMvc mit Testcontainers/PostgreSQL 17, `@ActiveProfiles("test")` über `de.edameh.auth.AbstractPostgresIntegrationTest` und `@DynamicPropertySource`; keine Verwendung der Entwicklungsdatenbank für die migrierten Tests
+- Nachrichten werden mittels Spring Data JPA und PageRequest paginiert.
+- EntityGraph lädt die Absender gemeinsam mit den Nachrichten.
+- Die Zugriffskontrolle verwendet den zentralen UnterhaltungZugriffService.
+- Für Nachrichten wird zunächst Offset-Pagination verwendet.
 
 ---
 ## Umgesetzte Backend-Module und Authentifizierungsfluss (Stand 2026-11-20)
@@ -133,6 +138,21 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 - Bestehende Unterhaltungen bleiben nach dem Schließen
   oder Löschen der Anzeige zugänglich.
 - Der Abruf verändert keine gespeicherten Daten.
+
+### Nachrichten
+
+- Nur Teilnehmer dürfen Nachrichten abrufen.
+- Standardseitengröße: 50 Nachrichten.
+- Maximale Seitengröße: 100 Nachrichten.
+- Seite 0 enthält die neuesten Nachrichten.
+- Weitere Seiten enthalten ältere Nachrichten.
+- Innerhalb einer Seite werden die Nachrichten
+  chronologisch ausgegeben.
+- Bei gleichen Zeitstempeln entscheidet die Nachrichten-ID.
+- Der Abruf verändert den Lesestatus nicht.
+- Nachrichten bleiben auch bei geschlossenen
+  und gelöschten Anzeigen verfügbar.
+
 ### Anzeigename und Profilbearbeitung
 - Der Anzeigename darf über `PUT /api/profile/ich` als `anzeigename` bearbeitet werden.
 - Die Validierung bleibt bei 3–50 Zeichen.

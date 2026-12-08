@@ -496,11 +496,23 @@ Gelöschte Anzeigen liefern `404 Not Found`.
 
 ### Geschäftsregeln
 
-* Eigentümer wird aus der Session bestimmt.
-* `eigentuemerId` wird vom Client nicht akzeptiert.
-* Neue Anzeige erhält `ACTIVE`.
-* `VOR\\\\\\\_ORT` und `HYBRID` benötigen `standort`.
-* Kategorie und alle Technologie-IDs müssen existieren.
+- Eigentümer wird aus der Session bestimmt.
+- `eigentuemerId` wird vom Client nicht akzeptiert.
+- Neue Anzeige erhält `ACTIVE`.
+- `VOR\\\\\\\_ORT` und `HYBRID` benötigen `standort`.
+- Kategorie und alle Technologie-IDs müssen existieren.
+- Nur Teilnehmer der Unterhaltung dürfen Nachrichten abrufen.
+- Die Benutzer-ID wird ausschließlich aus der Session bestimmt.
+- page beginnt bei 0.
+- size muss zwischen 1 und 100 liegen.
+- Seite 0 enthält die neuesten Nachrichten.
+- Weitere Seiten enthalten ältere Nachrichten.
+- Die Seitenauswahl erfolgt nach gesendetAm DESC und id DESC.
+- Innerhalb einer Seite erfolgt die Ausgabe chronologisch.
+- Nicht vorhandene Seiten liefern eine leere content-Liste.
+- Nachrichten geschlossener und gelöschter Anzeigen
+  bleiben für Teilnehmer verfügbar.
+- Der GET-Endpunkt verändert den Lesestatus nicht.
 
 \---
 

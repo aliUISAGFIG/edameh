@@ -883,24 +883,41 @@ export const handlers = [
 
   // ---------------- Nachrichten ----------------
 
-  handler(
-      'get',
-      '/unterhaltungen/:id/nachrichten',
-      (request, p) =>
-          HttpResponse.json(
-              paginated(
-                  conversation(Number(p.id))
-                      .nachrichten.map((m) => ({
-                    ...m,
-                    absender: publicPerson(m.absender.id),
-                  })),
+  handler('get', '/unterhaltungen/:id/nachrichten', (request, p) => {
+    const c = conversation(Number(p.id));
 
-                  new URL(request.url).searchParams,
-                  50,
-                  100,
-              ),
-          ),
-  ),
+    const nachrichten = [...c.nachrichten]
+        .sort(
+            (a, b) =>
+                Date.parse(b.gesendetAm) - Date.parse(a.gesendetAm) ||
+                b.id - a.id,
+        )
+        .map((m) => ({
+          ...m,
+          absender: publicPerson(m.absender.id),
+        }));
+
+    const seite = paginated(
+        nachrichten,
+        new URL(request.url).searchParams,
+        50,
+        100,
+    );
+
+    if (seite.page * seite.size > 2147483647) {
+      fail(
+          400,
+          'VALIDATION_ERROR',
+          'Die Seitennummer ist zu groß.',
+      );
+    }
+
+    // Gibt die Nachrichten innerhalb der Seite chronologisch aus.
+    return HttpResponse.json({
+      ...seite,
+      content: seite.content.reverse(),
+    });
+  }),,
 
   handler(
       'post',

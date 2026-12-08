@@ -26,6 +26,39 @@ describe('Vertragsregeln der Mock API', () => {
       status: 404,
     });
   });
+  it('lädt zuerst die neuesten Nachrichten und sortiert sie chronologisch', async () => {
+    db.sessionId = 1;
+
+    const conversation = db.conversations[0]!;
+    const vorlage = conversation.nachrichten[0]!;
+
+    conversation.nachrichten = Array.from(
+        { length: 55 },
+        (_, i) => ({
+          ...vorlage,
+          id: i + 1,
+          inhalt: `Nachricht ${i + 1}`,
+          gesendetAm: new Date(
+              Date.UTC(2026, 0, 1, 12, i),
+          ).toISOString(),
+        }),
+    );
+
+    const ersteSeite = await api.messages(1, 0);
+
+    expect(ersteSeite.content).toHaveLength(50);
+    expect(ersteSeite.totalElements).toBe(55);
+    expect(ersteSeite.totalPages).toBe(2);
+
+    expect(ersteSeite.content[0]?.id).toBe(6);
+    expect(ersteSeite.content.at(-1)?.id).toBe(55);
+
+    const zweiteSeite = await api.messages(1, 1);
+
+    expect(
+        zweiteSeite.content.map((m) => m.id),
+    ).toEqual([1, 2, 3, 4, 5]);
+  });
 
   it('erlaubt geschlossene Details nur Beteiligten und verweigert immer neue Starts', async () => {
     db.sessionId = 3;

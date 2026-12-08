@@ -5,6 +5,7 @@ import de.edameh.auth.exception.EmailBereitsRegistriertException;
 import de.edameh.auth.exception.PasswortBestaetigungException;
 import de.edameh.auth.exception.UngueltigeAnmeldedatenException;
 import de.edameh.common.dto.ApiFehlerResponse;
+import de.edameh.nachricht.exception.NachrichtenSeiteException;
 import de.edameh.profile.exception.ProfilEingabeException;
 import de.edameh.unterhaltung.exception.AnzeigeNichtVerfuegbarException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -114,7 +115,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    //این Exception معمولاً وقتی اتفاق می‌افته که عملیات دیتابیس یکی از محدودیت‌هاش رو نقض کنه
+
     public ResponseEntity<ApiFehlerResponse> datenbankFehler(
             DataIntegrityViolationException exception,
             HttpServletRequest request
@@ -228,6 +229,27 @@ public class GlobalExceptionHandler {
 
 
     }
+
+    @ExceptionHandler(NachrichtenSeiteException.class)
+    public ResponseEntity<ApiFehlerResponse> nachrichtenSeiteFehler(
+            NachrichtenSeiteException exception,
+            HttpServletRequest request
+    ) {
+
+        return fehler(
+                HttpStatus.BAD_REQUEST,
+                "VALIDATION_ERROR",
+                "Die Eingabedaten sind ungültig.",
+                request,
+                Map.of(
+                        exception.getFeld(),
+                        exception.getMessage()
+                )
+        );
+    }
+
+
+
 
 
     private ResponseEntity<ApiFehlerResponse> fehler(
