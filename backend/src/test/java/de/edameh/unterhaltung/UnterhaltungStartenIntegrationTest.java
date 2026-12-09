@@ -205,6 +205,19 @@ public class UnterhaltungStartenIntegrationTest extends AbstractPostgresIntegrat
         assertEquals(ERSTE_NACHRICHT, inhalt);
         assertEquals(interessentId, absenderId);
         assertEquals(Boolean.FALSE, gelesen);
+        assertEquals(
+                Boolean.TRUE,
+                jdbcTemplate.queryForObject("""
+                SELECT u.aktualisiert_am >= n.gesendet_am
+                FROM unterhaltungen u
+                JOIN nachrichten n
+                  ON n.unterhaltung_id = u.id
+                WHERE u.id = ?
+                """,
+                        Boolean.class,
+                        unterhaltungId
+                )
+        );
     }
 
     @Test

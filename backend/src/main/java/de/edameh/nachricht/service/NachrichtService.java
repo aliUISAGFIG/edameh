@@ -1,10 +1,14 @@
 package de.edameh.nachricht.service;
 
+import de.edameh.benutzer.domain.Benutzer;
 import de.edameh.nachricht.domain.Nachricht;
+import de.edameh.nachricht.dto.NachrichtEingabeRequest;
 import de.edameh.nachricht.dto.NachrichtResponse;
 import de.edameh.nachricht.dto.NachrichtenSeiteResponse;
 import de.edameh.nachricht.exception.NachrichtenSeiteException;
 import de.edameh.nachricht.repository.NachrichtRepository;
+import de.edameh.unterhaltung.domain.Unterhaltung;
+import de.edameh.unterhaltung.repository.UnterhaltungRepository;
 import de.edameh.unterhaltung.service.UnterhaltungZugriffService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -20,6 +24,7 @@ public class NachrichtService {
 
     private final UnterhaltungZugriffService unterhaltungZugriffService;
     private final NachrichtRepository nachrichtRepository;
+    private final UnterhaltungRepository unterhaltungRepository;
 
     @Transactional(readOnly = true)
     public NachrichtenSeiteResponse nachrichtenLaden(
@@ -64,6 +69,41 @@ public class NachrichtService {
                 nachrichtenSeiten.getTotalElements(),
                 nachrichtenSeiten.getTotalPages()
         );
+
+    }
+
+    @Transactional
+    public void nachrichtSenden(
+            Long unterhaltungId,
+            Long benutzerId,
+            NachrichtEingabeRequest request
+    ){
+        Unterhaltung unterhaltung =
+                unterhaltungZugriffService.ladeUnterhaltungFuerTeilnehmer(unterhaltungId, benutzerId);
+
+        Benutzer absender = unterhaltung.getEigentuemer()
+                .getId().equals(benutzerId)
+                ? unterhaltung.getEigentuemer()
+                : unterhaltung.getInteressent();
+
+        // Speichert die neue Nachricht.
+        Nachricht gespeicherteNeueNachricht = nachrichtRepository.saveAndFlush(
+                new Nachricht(
+                        unterhaltung,
+                        absender,
+                        request.inhalt()
+                )
+        );
+
+        int aktualisierteZeilen = unterhaltungRepository.aktualisiereLetzteAktivitaet(unterhaltungId, gespeicherteNeueNachricht.getGesendetAm());
+
+        if (aktualisierteZeilen != 1){
+            throw new IllegalStateException(
+                    "Der Aktivitätszeitpunkt konnte nicht aktualisiert werden."
+            );
+
+        }
+
 
     }
 

@@ -109,9 +109,21 @@ public class UnterhaltungService {
                 );
 
 
-        nachrichtRepository.saveAndFlush(
+        Nachricht ersteNachricht = nachrichtRepository.saveAndFlush(
                 new Nachricht(unterhaltung, interessent, request.inhalt()));
 
+        int aktualisierteZeilen =
+                unterhaltungRepository.aktualisiereLetzteAktivitaet(
+                        unterhaltung.getId(),
+                        ersteNachricht.getGesendetAm()
+                );
+
+        if (aktualisierteZeilen != 1) {
+
+            throw new IllegalStateException(
+                    "Der Aktivitätszeitpunkt konnte nicht aktualisiert werden."
+            );
+        }
 
         return alsStartErgebnis(unterhaltung, true);
     }

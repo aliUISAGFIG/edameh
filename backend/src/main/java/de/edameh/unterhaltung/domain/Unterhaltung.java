@@ -56,12 +56,6 @@ public class Unterhaltung {
         this.aktualisiertAm = jetzt;
     }
 
-    @PreUpdate
-    void vorDemAktualisieren() {
-        this.aktualisiertAm = LocalDateTime.now();
-    }
-
-
     public Unterhaltung(
             Anzeige anzeige,
             Benutzer interessent

@@ -1,19 +1,25 @@
 # Project Context – Edameh
 
 ## Aktueller Stand
-GET /api/unterhaltungen/{id}/nachrichten
-ist implementiert und getestet.
 
-Nachrichten werden seitenweise geladen.
-Die erste Seite enthält die neuesten Nachrichten.
+Stand: 2026-12-08, vor der Abnahme des Nachrichtenversands.
 
-Das Frontend und die Mock API verwenden
-dieselbe Reihenfolge der Nachrichten.
+- Authentifizierung, Benutzer, Kategorie, Technologie, Anzeige und Profil sind implementiert; eigene Profile sind abrufbar und bearbeitbar, öffentliche Profile sind ohne Anmeldung sichtbar.
+- Das Unterhaltungsmodul ist implementiert: Start mit erster Nachricht, Übersicht und Zugriffskontrolle auf einzelne Unterhaltungen.
+- Der paginierte Nachrichtenabruf ist implementiert. Die erste Seite enthält die neuesten Nachrichten, die Ausgabe innerhalb einer Seite erfolgt chronologisch.
+- Flyway-Migrationen V1 bis V7 sind vorhanden. Für den Nachrichtenversand wird keine neue Migration benötigt.
+- Letzter dokumentierter vollständiger Backend-Lauf aus ZIP (5): 157 erfolgreiche Tests. Für die danach umgesetzte Zugriffskontrolle und den Nachrichtenabruf meldet der Entwickler erfolgreiche Tests; rechnerischer Sollstand: 186 Backend-Tests. Der aktuelle Maven-Bericht wurde nicht bereitgestellt.
+- Frontend: 46 erfolgreiche Tests, ESLint, TypeScript und Production Build für den Start mit erster Nachricht nach Entwicklerbericht; nach der Pagination-Anpassung meldet der Entwickler erfolgreiche Tests (rechnerisch 47 Frontend-Tests).
+- Der Start mit erster Nachricht und die Nachrichtenpagination sind auch im Mock-Frontend umgesetzt. Die echte Frontend-Backend-Integration ist noch nicht bestätigt.
+- Aktuelle Aufgabe: Nachrichtenversand implementieren und testen. Die Änderungen dieses Arbeitsschritts sind noch nicht als umgesetzt oder getestet bestätigt.
+
+Dokumentationsbasis: letzter verfügbarer vollständiger Projektstand `Edameh Projekt(5).zip`, ergänzt um die anschließend im Gespräch bestätigten Arbeitsschritte. Spätere lokale, nicht übermittelte Änderungen konnten nicht verglichen werden.
 
 ---
 
 ## Wichtige Architekturentscheidungen
-- Änderungen an bestehenden Anzeigen verwenden PESSIMISTIC_WRITE zur Vermeidung konkurrierender Zustandsänderungen.
+- Änderungen an bestehenden Anzeigen verwenden PESSIMISTIC_WRITE zur Vermeidung konkurrierender
+  Zustandsänderungen.
 - Architektur: Modularer Monolith
 - Backend: Java + Spring Boot
 - Build-System: Maven
@@ -26,10 +32,12 @@ dieselbe Reihenfolge der Nachrichten.
 - Package-Struktur: Package by Feature
 - Lokale Datenbank: Docker Compose
 - Integrationstests: MockMvc mit Testcontainers/PostgreSQL 17, `@ActiveProfiles("test")` über `de.edameh.auth.AbstractPostgresIntegrationTest` und `@DynamicPropertySource`; keine Verwendung der Entwicklungsdatenbank für die migrierten Tests
-- Nachrichten werden mittels Spring Data JPA und PageRequest paginiert.
-- EntityGraph lädt die Absender gemeinsam mit den Nachrichten.
-- Die Zugriffskontrolle verwendet den zentralen UnterhaltungZugriffService.
-- Für Nachrichten wird zunächst Offset-Pagination verwendet.
+
+- Neue Unterhaltungen und ihre erste Nachricht werden atomar gespeichert; V7 bereinigt alte leere Unterhaltungen. Die Mindestanzahl von Nachrichten wird auf Service-Ebene durchgesetzt.
+- Die Unterhaltungsübersicht verwendet eine SQL-Projektion mit `JOIN LATERAL` und stabiler Sortierung; V6 stellt passende Indizes bereit.
+- `UnterhaltungZugriffService` zentralisiert die Autorisierung. `Propagation.MANDATORY` erzwingt eine bestehende Transaktion; `Unterhaltung.istTeilnehmer()` kapselt die Teilnehmerprüfung. Jeder private Nachrichten-Endpoint prüft den Zugriff eigenständig.
+- Nachrichtenabruf: `PageRequest`, `EntityGraph(attributePaths = "absender")`, Offset-Pagination, absteigende Seitenauswahl und chronologische Ausgabe innerhalb der Seite.
+- Nachrichtenversand (aktueller Umsetzungsschritt): `NachrichtEingabeRequest` wird wiederverwendet; ein atomarer nativer UPDATE mit PostgreSQL `GREATEST` aktualisiert die letzte Aktivität in derselben Transaktion. Der Versand ist nicht idempotent. Der Bulk-UPDATE aktualisiert bereits geladene Entities im Persistence Context nicht automatisch.
 
 ---
 ## Umgesetzte Backend-Module und Authentifizierungsfluss (Stand 2026-11-20)
@@ -89,75 +97,54 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 - Details geschlossener, nicht gelöschter Anzeigen sind nur für den Eigentümer und Benutzer sichtbar, die bereits Teilnehmer einer Unterhaltung zu dieser Anzeige sind.
 - Soft-gelöschte Anzeigen liefern bei `GET /api/anzeigen/{id}` für alle Benutzer `404 Not Found`.
 - Anzeigen werden im MVP per Soft Delete gelöscht.
-- Gelöschte Anzeigen verwenden `geloescht\_am`.
+- Gelöschte Anzeigen verwenden `geloescht_am`.
 
 ### Anzeigentyp
 
-- `UNTERSTUETZUNG\_GESUCHT`
-- `PROJEKT\_GESUCHT`
+- `UNTERSTUETZUNG_GESUCHT`
+- `PROJEKT_GESUCHT`
 
 ### Projektstand
 
-- `IDEE\_PLANUNG`
-- `IN\_ENTWICKLUNG`
-- `PROTOTYP\_VORHANDEN`
+- `IDEE_PLANUNG`
+- `IN_ENTWICKLUNG`
+- `PROTOTYP_VORHANDEN`
 
 ### Arbeitsweise
 
 - `REMOTE`
-- `VOR\_ORT`
+- `VOR_ORT`
 - `HYBRID`
 
 ### Unterhaltungen
 
-- Eine Unterhaltung gehört zu genau einer Anzeige.
-- Eine Unterhaltung besteht aus dem Eigentümer und einem Interessenten.
-- Für dieselbe Anzeige und denselben Interessenten darf höchstens eine Unterhaltung existieren.
-- Nur Teilnehmer dürfen Nachrichten lesen und senden.
-- `POST /api/anzeigen/{anzeigeId}/unterhaltungen` darf nur bei `ACTIVE`, nicht gelöschten Anzeigen verwendet werden; nur dann wird eine bestehende Unterhaltung wiederverwendet.
-- Bei `CLOSED` oder gelöschten Anzeigen liefert der Start-Endpoint immer `409 Conflict`, auch wenn bereits eine Unterhaltung existiert.
-- Bestehende Unterhaltungen bleiben nach dem Schließen einer Anzeige verfügbar.
-- Bestehende Unterhaltungen werden direkt über die Unterhaltungs-Endpunkte geöffnet, insbesondere `GET /api/unterhaltungen/{id}`, nicht über den Start-Endpoint bei geschlossenen Anzeigen.
-- Unterhaltung-Entity und UnterhaltungRepository
-    sind implementiert.
-- Neue Unterhaltungen liefern 201 Created.
-- Bestehende Unterhaltungen liefern 200 OK.
-- Der Eigentümer wird aus der Anzeige übernommen.
-- Der Interessent wird aus der Session bestimmt.
-- PESSIMISTIC_WRITE schützt den Startvorgang
-  vor konkurrierenden Änderungen.
-- Die Unique Constraint verhindert doppelte
-  Unterhaltungen pro Anzeige und Interessent.
-- Neue Unterhaltungen enthalten zunächst keine Nachrichten.
-- Geschlossene und gelöschte Anzeigen liefern
-  409 ADVERTISEMENT_CLOSED.
-- GET /api/unterhaltungen/{id} liefert bei berechtigtem
-    Zugriff 200 OK ohne Response-Body.
-- Nicht teilnehmende Benutzer erhalten 403 Forbidden.
-- Unbekannte Unterhaltungen liefern 404 Not Found.
-- Bestehende Unterhaltungen bleiben nach dem Schließen
-  oder Löschen der Anzeige zugänglich.
-- Der Abruf verändert keine gespeicherten Daten.
+- Eine Unterhaltung gehört zu genau einer Anzeige und besteht aus ihrem Eigentümer und einem Interessenten.
+- Pro Anzeige und Interessent darf höchstens eine Unterhaltung existieren (Unique Constraint).
+- Der Start-Endpoint `POST /api/anzeigen/{anzeigeId}/unterhaltungen` akzeptiert einen verpflichtenden Nachrichteninhalt. Unterhaltung und erste Nachricht werden in einer Transaktion gespeichert; leere Unterhaltungen sind fachlich unzulässig.
+- Der Eigentümer wird aus der Anzeige übernommen; der Interessent stammt aus der Session. Eigene Anzeigen dürfen nicht kontaktiert werden.
+- Der Start ist nur für aktive, nicht gelöschte Anzeigen erlaubt; `CLOSED` oder Soft Delete liefert immer `409 ADVERTISEMENT_CLOSED`, auch bei bestehender Unterhaltung.
+- Neu: `201 Created`; Wiederverwendung: `200 OK`, ohne zusätzlichen Nachrichtenversand. `PESSIMISTIC_WRITE` auf der Anzeige und die Unique Constraint verhindern doppelte Starts.
+- `GET /api/unterhaltungen` liefert nur eigene Unterhaltungen, mit der letzten Nachricht (nie `null`) und Anzahl ungelesener Nachrichten des anderen Teilnehmers. Sortierung nach letzter Nachricht und Unterhaltungs-ID jeweils absteigend.
+- `GET /api/unterhaltungen/{id}` prüft die Berechtigung und antwortet bei Erfolg mit `200 OK` ohne Body. Fremde Unterhaltungen liefern `403`, nicht vorhandene `404`.
+- Bestehende Unterhaltungen bleiben auch nach Schließen oder Soft Delete der Anzeige zugänglich und werden direkt über die Unterhaltungs-Endpunkte geöffnet.
+- Der Abruf verändert weder Nachrichten noch Lesestatus oder Aktivitätszeitpunkt.
+- Die Profilstatistik zählt Unterhaltungen über `UnterhaltungRepository`.
 
 ### Nachrichten
 
-- Nur Teilnehmer dürfen Nachrichten abrufen.
-- Standardseitengröße: 50 Nachrichten.
-- Maximale Seitengröße: 100 Nachrichten.
-- Seite 0 enthält die neuesten Nachrichten.
-- Weitere Seiten enthalten ältere Nachrichten.
-- Innerhalb einer Seite werden die Nachrichten
-  chronologisch ausgegeben.
-- Bei gleichen Zeitstempeln entscheidet die Nachrichten-ID.
-- Der Abruf verändert den Lesestatus nicht.
-- Nachrichten bleiben auch bei geschlossenen
-  und gelöschten Anzeigen verfügbar.
+- Nur Teilnehmer der konkreten Unterhaltung dürfen Nachrichten laden oder senden; die Benutzer-ID stammt aus der Session.
+- Nachrichten enthalten ausschließlich Text (1–2000 Zeichen nach dem Trimmen), einen Absender, einen serverseitigen Versandzeitpunkt und einen Lesestatus.
+- `GET /api/unterhaltungen/{id}/nachrichten`: Standardgröße 50, maximal 100. Seite 0 enthält die neuesten Nachrichten; weitere Seiten ältere Nachrichten. Innerhalb einer Seite ist die Ausgabe chronologisch, bei gleichem Zeitstempel entscheidet die Nachrichten-ID. Ungültige Pagination liefert `400`; außerhalb des Bereichs ist `content` leer.
+- Der GET-Endpoint ändert keinen Lesestatus. Der separate PATCH-Endpoint ist noch zu implementieren.
+- `POST /api/unterhaltungen/{id}/nachrichten` (aktueller Umsetzungsschritt): `201 Created` ohne Body, `inhalt` verpflichtend, Absender aus der Session, `gelesen = false`, Zugriff auch bei geschlossener oder gelöschter Anzeige. Kein Anlegen neuer Unterhaltungen.
+- Versand und Aktualisierung von `unterhaltungen.aktualisiert_am` erfolgen atomar. `GREATEST` verhindert rückläufige Aktivitätszeitpunkte. Auch der Start mit erster Nachricht wird entsprechend ergänzt.
+- Jede erfolgreiche reguläre Send-Anfrage speichert eine Nachricht. Idempotency Keys sind nicht Teil dieses Schrittes.
 
 ### Anzeigename und Profilbearbeitung
 - Der Anzeigename darf über `PUT /api/profile/ich` als `anzeigename` bearbeitet werden.
 - Die Validierung bleibt bei 3–50 Zeichen.
 - Der Anzeigename wird weiterhin in `benutzer.anzeigename` gespeichert, nicht in `profile`.
-- - Ein Profil unterstützt maximal eine bevorzugte Arbeitsweise.
+- Ein Profil unterstützt maximal eine bevorzugte Arbeitsweise.
 - Anzeigen unterstützen weiterhin mehrere Arbeitsweisen.
 - Das API-Feld des Profils heißt arbeitsweise.
 - Die Profilstatistik wird dynamisch berechnet.
@@ -210,40 +197,62 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 
 ## Aktueller Arbeitsschritt
 
-Die Module Authentifizierung, Benutzer, Kategorie,
-Technologie, Anzeige und Profil sind abgeschlossen.
+Das Nachrichtenmodul wird vervollständigt.
 
-Implementierte Profil-Endpunkte:
+Bereits implementiert und laut Entwickler getestet:
 
-- GET /api/profile/ich
-- PUT /api/profile/ich
-- GET /api/profile/{benutzerId}
+- `POST /api/anzeigen/{anzeigeId}/unterhaltungen`
+- `GET /api/unterhaltungen`
+- `GET /api/unterhaltungen/{id}`
+- `GET /api/unterhaltungen/{id}/nachrichten`
 
-Die Profil-Endpunkte sind implementiert und getestet.
+Aktuell umzusetzen: `POST /api/unterhaltungen/{id}/nachrichten`.
 
-Als Nächstes wird das Unterhaltungsmodul entwickelt.
+- Vorhandenen `NachrichtController`, `NachrichtService` und `NachrichtEingabeRequest` erweitern bzw. wiederverwenden.
+- Autorisierung über `UnterhaltungZugriffService`; Absender aus dem Session-Benutzer und der geladenen Unterhaltung bestimmen.
+- Nachricht speichern und letzten Aktivitätszeitpunkt mittels atomarem UPDATE aktualisieren; Start-Service analog ergänzen.
+- Integrationstests für Berechtigung, Validierung, CSRF, fortgesetzte Unterhaltung inaktiver Anzeigen, Inbox und Rollback sowie konkurrierenden Versand ausführen.
+- Teststatus für diesen Schritt: ausstehend. Nach Erfolg den Teststand und den Umsetzungsschritt bestätigen.
 
 ## Nächster Schritt
 
-1. Nachrichten laden:
-   GET /api/unterhaltungen/{id}/nachrichten
-
-2. Nachrichten senden:
-   POST /api/unterhaltungen/{id}/nachrichten
-
-3. Nachrichten als gelesen markieren:
-   PATCH /api/unterhaltungen/{id}/gelesen
-
-4. Backend Review und Security Review.
-
-5. Frontend-Backend-Integration testen.
+1. Aktuellen Nachrichtenversand fertigstellen und alle Tests ausführen.
+2. Nachrichten als gelesen markieren: `PATCH /api/unterhaltungen/{id}/gelesen`.
+3. Backend Review und Security Review.
+4. Frontend mit dem echten Backend verbinden und die Ende-zu-Ende-Flows testen.
+5. Laden älterer Nachrichten in der UI ergänzen und MVP vorbereiten.
 
 ## Offene Entscheidungen
 
+- Leere Unterhaltungen sind nicht mehr zulässig. Die Regel ist auf Anwendungsebene umgesetzt; ältere direkt per SQL erzeugte Testfixtures sollen beim abschließenden Review angepasst werden.
+- Reihenfolge der Nachrichtenseiten ist festgelegt. Die UI für ältere Seiten fehlt noch; Cursor-Pagination bleibt eine spätere Option (Offset-Pagination kann bei neuen Nachrichten Seiten verschieben).
+- Die reguläre Send-Anfrage ist nicht idempotent; keine automatische Wiederholung ohne gesondertes Konzept zur Deduplizierung.
+- Echte Frontend-Backend-Integration und Lesestatus-Synchronisation sind offen.
+- Vor Veröffentlichung: BCrypt-Eingabegrenze (72 Bytes), Rate Limiting, Produktions-/Cookie-/CORS-Konfiguration und Geheimnisverwaltung überprüfen.
+- Andere fachliche Dokumente (`domaenenmodell.md`, `datenbankentwurf.md`, `frontend-vorgaben.md`, `user-flows.md`) auf Übereinstimmung mit der Regel „Unterhaltung mit erster Nachricht“ prüfen; in diesem Aktualisierungsschritt wurden nur API Contract und Project Context bearbeitet.
 
 ---
 
 ## Änderungsprotokoll
+
+### 2026-12-08 – Nachrichten laden und nächster Schritt Nachrichtenversand
+
+- Paginierten Nachrichtenabruf einschließlich Zugriffskontrolle, DTOs und `EntityGraph` umgesetzt; Mock API angepasst. Erfolgreicher Testlauf vom Entwickler bestätigt.
+- Neuer Vertrag für `POST /api/unterhaltungen/{id}/nachrichten`: 201 ohne Body, Absender aus Session, ungelesene Nachricht, atomare Aktualisierung der Aktivitätszeit.
+- Versandimplementierung und Tests sind noch abzunehmen. Nächster fachlicher Endpoint danach: PATCH `/api/unterhaltungen/{id}/gelesen`.
+- API Contract und Project Context auf Basis des letzten ZIP und der bestätigten Folgeschritte abgeglichen; veraltete Beispiele und fehlerhafte Markdown-Escapes im API Contract bereinigt.
+
+### 2026-12-07 – Zugriffskontrolle für Unterhaltungen
+
+- `GET /api/unterhaltungen/{id}`, `UnterhaltungZugriffService`, `Propagation.MANDATORY` und Domain-Methode `istTeilnehmer()` umgesetzt.
+- Zugriff nur für die zwei Teilnehmer; bestehende Unterhaltungen inaktiver Anzeigen bleiben verfügbar. Erfolgreiche Tests vom Entwickler bestätigt.
+
+### 2026-12-06 – Unterhaltungen mit erster Nachricht und Übersicht
+
+- Atomarer Start mit erster Nachricht statt leerer Unterhaltung; Nachricht-Entity und Repository, V6-Indizes, V7-Bereinigung und nicht-nullbare letzte Nachricht.
+- Übersicht mit letzter Nachricht, stabiler Sortierung und Anzahl ungelesener Fremdnachrichten.
+- 157 Backend-Tests im ZIP erfolgreich; Frontend/Mock angepasst, 46 Frontend-Tests, Lint, TypeScript und Build laut Entwickler erfolgreich.
+
 ### 2026-11-20 – Spring Boot 4.1.2, Auth-Fehlerfälle und isolierte Testdatenbank
 ### 2026-11-30 – eigenes Profil
 
@@ -318,20 +327,6 @@ API-Vertrag unverändert; offene Gesprächsdetails auf Benutzerwunsch zurückges
 - Parallele Startanfragen und Datenbank-Constraints getestet.
 - Integrationstests erfolgreich ausgeführt.
 - Nächster Schritt: GET /api/unterhaltungen.
-- 
-- ### 2026-12-07 – Zugriffskontrolle für Unterhaltungen
-
-- GET /api/unterhaltungen/{id} implementiert.
-- UnterhaltungZugriffService erstellt.
-- Zentrale Teilnehmerprüfung implementiert.
-- Domain-Methode istTeilnehmer() ergänzt.
-- Teilnehmerprüfung in Nachricht wiederverwendet.
-- Propagation.MANDATORY eingesetzt.
-- Unberechtigte Zugriffe verhindert.
-- Zugriff auf bestehende Unterhaltungen inaktiver
-  Anzeigen sichergestellt.
-- Integrationstests erfolgreich ausgeführt.
-- Nächster Schritt: Nachrichten laden.
 
 ### Initialer Stand
 
@@ -343,7 +338,7 @@ API-Vertrag unverändert; offene Gesprächsdetails auf Benutzerwunsch zurückges
 - Frontend-Vorgaben definiert
 - Backend-Architektur vorbereitet
 
-## Backend-Fortschritt – 22.11.2026
+### Backend-Fortschritt – 22.11.2026
 
 - Die Module `Kategorie` und `Technologie` sind implementiert.
 - `GET /api/kategorien` liefert die Kategorien öffentlich.
@@ -359,7 +354,7 @@ API-Vertrag unverändert; offene Gesprächsdetails auf Benutzerwunsch zurückges
 - Offen: zusätzliche Validierungs- und Sicherheitstests, Anzeigenliste,
   Detailansicht, Bearbeitung und Schließen von Anzeigen.
 
-## Backend-Fortschritt – 25.11.2026
+### Backend-Fortschritt – 25.11.2026
 
 - Öffentliche Anzeigenliste implementiert.
 - Paginierung und stabile Sortierung implementiert.
@@ -370,12 +365,8 @@ API-Vertrag unverändert; offene Gesprächsdetails auf Benutzerwunsch zurückges
 - Einheitliche Fehlerbehandlung für ungültige Request-Parameter.
 - Alle Integrationstests erfolgreich ausgeführt.
 
-### Nächster Schritt
+### Damaliger nächster Schritt (historisch)
 
-1. GET /api/unterhaltungen/{id}
-2. GET /api/unterhaltungen/{id}/nachrichten
-3. POST /api/unterhaltungen/{id}/nachrichten
-4. PATCH /api/unterhaltungen/{id}/gelesen
-5. Backend Review und Security Review.
-6. Frontend und Mock API anpassen.
-7. Frontend-Backend-Integration testen.
+- GET /api/anzeigen/{id}
+- Detailansicht einer Anzeige
+- Zugriffsregeln und Integrationstests

@@ -917,7 +917,7 @@ export const handlers = [
       ...seite,
       content: seite.content.reverse(),
     });
-  }),,
+  }),
 
   handler(
       'post',

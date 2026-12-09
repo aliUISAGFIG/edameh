@@ -6,9 +6,9 @@ Dieses Dokument ist die **verbindliche Source of Truth** für die REST-API des M
 
 **Basis-Pfad:** `/api`
 
-\---
+---
 
-## 1\. Gemeinsame Regeln
+## 1. Gemeinsame Regeln
 
 ### 1.1 Authentifizierung
 
@@ -62,7 +62,7 @@ Alle API-Fehler folgen grundsätzlich diesem Format:
 {
   "timestamp": "2026-09-27T18:30:00Z",
   "status": 400,
-  "code": "VALIDATION\\\\\\\_ERROR",
+  "code": "VALIDATION_ERROR",
   "message": "Die Eingabedaten sind ungültig.",
   "path": "/api/anzeigen",
   "fieldErrors": {
@@ -75,18 +75,18 @@ Alle API-Fehler folgen grundsätzlich diesem Format:
 
 Typische Codes:
 
-* `VALIDATION\\\\\\\_ERROR`
+* `VALIDATION_ERROR`
 * `UNAUTHORIZED`
 * `FORBIDDEN`
-* `NOT\\\\\\\_FOUND`
+* `NOT_FOUND`
 * `CONFLICT`
-* `EMAIL\\\\\\\_ALREADY\\\\\\\_EXISTS`
-* `INVALID\\\\\\\_CREDENTIALS`
-* `ADVERTISEMENT\\\\\\\_CLOSED`
+* `EMAIL_ALREADY_EXISTS`
+* `INVALID_CREDENTIALS`
+* `ADVERTISEMENT_CLOSED`
 
-\---
+---
 
-## 2\. Validierungsgrenzen
+## 2. Validierungsgrenzen
 
 |Feld|Regel|
 |-|-|
@@ -101,28 +101,28 @@ Typische Codes:
 |projektlink|gültige URL, max. 500 Zeichen|
 |technologieIds pro Anzeige|1–10|
 |technologieIds pro Profil|0–20|
-|nachrichteninhalt|1–2000 Zeichen|
+|nachrichteninhalt|1–2000 Zeichen nach dem Trimmen, nicht leer|
 |suchbegriff|max. 100 Zeichen|
 
-\---
+---
 
-## 3\. Feste Enum-Werte
+## 3. Feste Enum-Werte
 
 ### Anzeigentyp
 
-* `UNTERSTUETZUNG\\\\\\\_GESUCHT`
-* `PROJEKT\\\\\\\_GESUCHT`
+* `UNTERSTUETZUNG_GESUCHT`
+* `PROJEKT_GESUCHT`
 
 ### Projektstand
 
-* `IDEE\\\\\\\_PLANUNG`
-* `IN\\\\\\\_ENTWICKLUNG`
-* `PROTOTYP\\\\\\\_VORHANDEN`
+* `IDEE_PLANUNG`
+* `IN_ENTWICKLUNG`
+* `PROTOTYP_VORHANDEN`
 
 ### Arbeitsweise
 
 * `REMOTE`
-* `VOR\\\\\\\_ORT`
+* `VOR_ORT`
 * `HYBRID`
 
 ### Anzeigenstatus
@@ -130,9 +130,9 @@ Typische Codes:
 * `ACTIVE`
 * `CLOSED`
 
-\---
+---
 
-## 4\. Authentifizierung
+## 4. Authentifizierung
 
 ### Registrierung
 
@@ -163,7 +163,7 @@ Nach erfolgreicher Registrierung wird der Benutzer automatisch angemeldet und ei
 
 **Fehler:** `400`, `409`
 
-\---
+---
 
 ### Anmeldung
 
@@ -190,7 +190,7 @@ Nach erfolgreicher Registrierung wird der Benutzer automatisch angemeldet und ei
 
 **Fehler:** `400`, `401`
 
-\---
+---
 
 ### Abmeldung
 
@@ -200,7 +200,7 @@ Nach erfolgreicher Registrierung wird der Benutzer automatisch angemeldet und ei
 
 **Erfolg:** `204 No Content`
 
-\---
+---
 
 ### Aktuell angemeldeter Benutzer
 
@@ -218,9 +218,9 @@ Nach erfolgreicher Registrierung wird der Benutzer automatisch angemeldet und ei
 }
 ```
 
-\---
+---
 
-## 5\. Profile
+## 5. Profile
 
 ### Eigenes Profil
 
@@ -239,7 +239,7 @@ Nach erfolgreicher Registrierung wird der Benutzer automatisch angemeldet und ei
   "arbeitsweise": "REMOTE",
   "githubLink": "https://github.com/beispiel",
   "linkedinLink": null,
-  "technologien": \\\\\\\[
+  "technologien": [
     { "id": 1, "name": "Java" },
     { "id": 2, "name": "Spring Boot" }
   ],
@@ -253,7 +253,7 @@ Nach erfolgreicher Registrierung wird der Benutzer automatisch angemeldet und ei
 
 Die Statistikwerte werden berechnet und nicht als eigene Profilfelder gespeichert.
 
-\---
+---
 
 ### Eigenes Profil bearbeiten
 
@@ -269,7 +269,7 @@ Die Statistikwerte werden berechnet und nicht als eigene Profilfelder gespeicher
   "arbeitsweise": "REMOTE",
   "githubLink": "https://github.com/beispiel",
   "linkedinLink": null,
-  "technologieIds": \\\\\\\[1, 2, 3]
+  "technologieIds": [1, 2, 3]
 }
 ```
 
@@ -279,7 +279,7 @@ Die Statistikwerte werden berechnet und nicht als eigene Profilfelder gespeicher
 
 **Fehler:** `400`, `401`, `404`
 
-\---
+---
 
 ### Öffentliches Profil
 
@@ -298,17 +298,26 @@ Die Statistikwerte werden berechnet und nicht als eigene Profilfelder gespeicher
   "arbeitsweise": "HYBRID",
   "githubLink": null,
   "linkedinLink": null,
-  "technologien": \\\\\\\[
+  "technologien": [
     { "id": 1, "name": "Java" }
   ]
 }
 ```
 
-Die E-Mail-Adresse wird im öffentlichen Profil nicht ausgegeben.
+**Geschäftsregeln:**
 
-\---
+- Das öffentliche Profil ist ohne Anmeldung abrufbar.
+- Die Benutzer-ID wird aus dem URL-Pfad bestimmt.
+- Persönliche Statistiken, E-Mail-Adresse und Passwort-Hash werden nicht ausgegeben.
+- Optionale Profilfelder dürfen `null` sein.
+- Technologien werden alphabetisch sortiert.
+- Ein fehlender Benutzer oder ein fehlendes Profil führt zu `404 Not Found`.
 
-## 6\. Auswahldaten
+**Fehler:** `404`
+
+---
+
+## 6. Auswahldaten
 
 ### Kategorien laden
 
@@ -317,14 +326,14 @@ Die E-Mail-Adresse wird im öffentlichen Profil nicht ausgegeben.
 **Authentifizierung erforderlich:** Nein
 
 ```json
-\\\\\\\[
+[
   { "id": 1, "name": "BACKEND" },
   { "id": 2, "name": "FRONTEND" },
-  { "id": 3, "name": "FULL\\\\\\\_STACK" }
+  { "id": 3, "name": "FULL_STACK" }
 ]
 ```
 
-\---
+---
 
 ### Technologien laden
 
@@ -339,7 +348,7 @@ Optional:
 `suchbegriff` filtert Technologien case-insensitiv nach Name.
 
 ```json
-\\\\\\\[
+[
   { "id": 1, "name": "Java" },
   { "id": 2, "name": "Spring Boot" }
 ]
@@ -347,9 +356,9 @@ Optional:
 
 Frontend-Formulare verwenden diese Endpoints statt hardcodierter Kategorien oder Technologien.
 
-\---
+---
 
-## 7\. Anzeigen
+## 7. Anzeigen
 
 ### Öffentliche Anzeigenliste
 
@@ -379,7 +388,7 @@ Erlaubte Sortierungen:
 
 Beispiel:
 
-`GET /api/anzeigen?suchbegriff=java\\\\\\\&kategorieId=1\\\\\\\&technologieIds=1,2\\\\\\\&arbeitsweise=REMOTE\\\\\\\&page=0\\\\\\\&size=20\\\\\\\&sort=erstelltAm,desc`
+`GET /api/anzeigen?suchbegriff=java&kategorieId=1&technologieIds=1,2&arbeitsweise=REMOTE&page=0&size=20&sort=erstelltAm,desc`
 
 Bei mehreren `technologieIds` muss eine Anzeige **alle** ausgewählten Technologien enthalten.
 
@@ -387,18 +396,18 @@ Bei mehreren `technologieIds` muss eine Anzeige **alle** ausgewählten Technolog
 
 ```json
 {
-  "content": \\\\\\\[
+  "content": [
     {
       "id": 15,
       "titel": "Backend-Unterstützung für Lernprojekt gesucht",
       "beschreibungKurz": "Ich suche Unterstützung für mein Spring-Boot-Projekt.",
       "anzeigename": "Leon",
       "kategorie": { "id": 1, "name": "BACKEND" },
-      "technologien": \\\\\\\[
+      "technologien": [
         { "id": 1, "name": "Java" },
         { "id": 2, "name": "Spring Boot" }
       ],
-      "projektstand": "IN\\\\\\\_ENTWICKLUNG",
+      "projektstand": "IN_ENTWICKLUNG",
       "arbeitsweisen": ["REMOTE", "HYBRID"],
       "standort": null,
       "status": "ACTIVE",
@@ -418,7 +427,7 @@ Bei mehreren `technologieIds` muss eine Anzeige **alle** ausgewählten Technolog
 * Angemeldete Benutzer sehen öffentlich nur `ACTIVE`, nicht gelöschte Anzeigen **anderer** Benutzer.
 * In Anzeigenlisten erscheinen eigene Anzeigen ausschließlich unter `/api/anzeigen/meine`. Der Detailabruf folgt den untenstehenden Zugriffsregeln.
 
-\---
+---
 
 ### Anzeigendetails
 
@@ -447,13 +456,13 @@ Bei mehreren `technologieIds` muss eine Anzeige **alle** ausgewählten Technolog
   },
   "titel": "Backend-Unterstützung für Lernprojekt gesucht",
   "beschreibung": "Ich suche Unterstützung für mein Spring-Boot-Projekt.",
-  "anzeigentyp": "UNTERSTUETZUNG\\\\\\\_GESUCHT",
-  "projektstand": "IN\\\\\\\_ENTWICKLUNG",
-  "arbeitsweise": "REMOTE",
+  "anzeigentyp": "UNTERSTUETZUNG_GESUCHT",
+  "projektstand": "IN_ENTWICKLUNG",
+  "arbeitsweisen": ["REMOTE"],
   "standort": null,
   "projektlink": null,
   "status": "ACTIVE",
-  "technologien": \\\\\\\[
+  "technologien": [
     { "id": 1, "name": "Java" },
     { "id": 2, "name": "Spring Boot" }
   ],
@@ -464,7 +473,7 @@ Bei mehreren `technologieIds` muss eine Anzeige **alle** ausgewählten Technolog
 
 Gelöschte Anzeigen liefern `404 Not Found`.
 
-\---
+---
 
 ### Anzeige erstellen
 
@@ -476,13 +485,13 @@ Gelöschte Anzeigen liefern `404 Not Found`.
 {
   "titel": "Backend-Unterstützung für Lernprojekt gesucht",
   "beschreibung": "Ich suche Unterstützung für mein Spring-Boot-Projekt.",
-  "anzeigentyp": "UNTERSTUETZUNG\\\\\\\_GESUCHT",
+  "anzeigentyp": "UNTERSTUETZUNG_GESUCHT",
   "kategorieId": 1,
-  "projektstand": "IN\\\\\\\_ENTWICKLUNG",
-  "arbeitsweise": "REMOTE",
+  "projektstand": "IN_ENTWICKLUNG",
+  "arbeitsweisen": ["REMOTE"],
   "standort": null,
   "projektlink": null,
-  "technologieIds": \\\\\\\[1, 2, 3]
+  "technologieIds": [1, 2, 3]
 }
 ```
 
@@ -496,25 +505,13 @@ Gelöschte Anzeigen liefern `404 Not Found`.
 
 ### Geschäftsregeln
 
-- Eigentümer wird aus der Session bestimmt.
-- `eigentuemerId` wird vom Client nicht akzeptiert.
-- Neue Anzeige erhält `ACTIVE`.
-- `VOR\\\\\\\_ORT` und `HYBRID` benötigen `standort`.
-- Kategorie und alle Technologie-IDs müssen existieren.
-- Nur Teilnehmer der Unterhaltung dürfen Nachrichten abrufen.
-- Die Benutzer-ID wird ausschließlich aus der Session bestimmt.
-- page beginnt bei 0.
-- size muss zwischen 1 und 100 liegen.
-- Seite 0 enthält die neuesten Nachrichten.
-- Weitere Seiten enthalten ältere Nachrichten.
-- Die Seitenauswahl erfolgt nach gesendetAm DESC und id DESC.
-- Innerhalb einer Seite erfolgt die Ausgabe chronologisch.
-- Nicht vorhandene Seiten liefern eine leere content-Liste.
-- Nachrichten geschlossener und gelöschter Anzeigen
-  bleiben für Teilnehmer verfügbar.
-- Der GET-Endpunkt verändert den Lesestatus nicht.
+* Eigentümer wird aus der Session bestimmt.
+* `eigentuemerId` wird vom Client nicht akzeptiert.
+* Neue Anzeige erhält `ACTIVE`.
+* `VOR_ORT` und `HYBRID` benötigen `standort`.
+* Kategorie und alle Technologie-IDs müssen existieren.
 
-\---
+---
 
 ### Meine Anzeigen
 
@@ -534,19 +531,19 @@ Optionale Parameter:
 
 ```json
 {
-  "content": \\\\\\\[
+  "content": [
     {
       "id": 15,
       "titel": "React-Frontend für Lernplattform gesucht",
       "beschreibungKurz": "Das Backend mit Spring Boot steht bereits.",
       "kategorie": { "id": 2, "name": "FRONTEND" },
-      "technologien": \\\\\\\[
+      "technologien": [
         { "id": 8, "name": "React" },
         { "id": 9, "name": "TypeScript" },
         { "id": 2, "name": "Spring Boot" }
       ],
-      "projektstand": "PROTOTYP\\\\\\\_VORHANDEN",
-      "arbeitsweisen": "[REMOTE]",
+      "projektstand": "PROTOTYP_VORHANDEN",
+      "arbeitsweisen": ["REMOTE"],
       "standort": null,
       "status": "ACTIVE",
       "erstelltAm": "2026-03-12T10:00:00"
@@ -571,7 +568,7 @@ Optionale Parameter:
 - Die ID dient als zweites Sortierkriterium.
 Damit enthält die Response alle Daten, die die aktuelle „Meine Anzeigen“-UI pro Zeile benötigt.
 
-\---
+---
 
 ### Anzeige bearbeiten
 
@@ -587,7 +584,7 @@ Request entspricht fachlich dem Erstellen-Request.
 
 Nur der Eigentümer darf bearbeiten. Eigentümer und Status können hier nicht geändert werden.
 
-\---
+---
 
 ### Anzeige schließen
 
@@ -614,9 +611,8 @@ Kein Request-Body.
 
 **Fehler:** `401`, `403`, `404`
 
-\---
+---
 
-### Anzeige löschen
 ### Anzeige löschen
 
 `DELETE /api/anzeigen/{id}`
@@ -644,9 +640,9 @@ Kein Request-Body.
 - Erneutes Löschen liefert 404.
 
 **Fehler:** `401`, `403`, `404`
-\---
+---
 
-## 8\. Unterhaltungen
+## 8. Unterhaltungen
 
 ### Unterhaltung starten
 
@@ -654,13 +650,19 @@ Kein Request-Body.
 
 **Authentifizierung erforderlich:** Ja
 
-Kein Request-Body.
+**Request-Body:**
 
-Der Endpoint darf ausschließlich für `ACTIVE`, nicht gelöschte Anzeigen verwendet werden.
+```json
+{
+  "inhalt": "Hallo, ich interessiere mich für dein Projekt."
+}
+```
 
 **Neue Unterhaltung bei aktiver Anzeige:** `201 Created`
 
 **Bereits vorhanden bei aktiver Anzeige:** `200 OK`
+
+In beiden Erfolgsfällen:
 
 ```json
 {
@@ -668,39 +670,23 @@ Der Endpoint darf ausschließlich für `ACTIVE`, nicht gelöschte Anzeigen verwe
   "anzeigeId": 15
 }
 ```
-- Die Interessenten-ID wird ausschließlich aus der Session bestimmt.
-- Der Eigentümer wird aus der referenzierten Anzeige übernommen.
-- Eine neue Unterhaltung enthält zunächst keine Nachrichten.
-- Eine nicht vorhandene Anzeige liefert 404 NOT_FOUND.
-- Geschlossene und gelöschte Anzeigen liefern
-  409 ADVERTISEMENT_CLOSED.
-- Eigene Anzeigen liefern 409 CONFLICT.
-- Die Anzeige wird während des Startvorgangs
-  pessimistisch gesperrt.
-- Gleichzeitige Startanfragen desselben Interessenten
-  dürfen keine doppelten Unterhaltungen erzeugen.
 
-**Fehler:** `401`, `403`, `404`, `409`
+**Geschäftsregeln:**
 
-### Geschäftsregeln
+- Der Nachrichteninhalt ist verpflichtend; nach dem Trimmen sind 1–2000 Zeichen erlaubt.
+- Die Interessenten-ID wird ausschließlich aus der Session bestimmt; der Eigentümer wird aus der Anzeige übernommen.
+- Eine neue Unterhaltung wird zusammen mit ihrer ersten Nachricht in einer gemeinsamen Transaktion erstellt. Die erste Nachricht besitzt `gelesen = false`.
+- Leere Unterhaltungen sind fachlich nicht zulässig. Die Regel wird durch die Anwendung durchgesetzt; die Datenbank besitzt dafür keinen eigenständigen Constraint.
+- Pro Anzeige und Interessent existiert höchstens eine Unterhaltung. Die Unique Constraint und die pessimistische Sperre der Anzeige sichern den Start gegen konkurrierende Anfragen ab.
+- Wiederholte Startanfragen für dieselbe aktive Anzeige geben die bestehende Unterhaltung zurück, ohne eine weitere Nachricht zu speichern. Bei `200` wurde der übergebene Text nicht erneut gesendet.
+- Eine eigene Anzeige liefert `409 CONFLICT`.
+- Geschlossene und gelöschte Anzeigen liefern immer `409 ADVERTISEMENT_CLOSED`, auch wenn bereits eine Unterhaltung existiert. Die Prüfung erfolgt vor der Wiederverwendung.
+- Eine nicht vorhandene Anzeige liefert `404 NOT_FOUND`.
+- Bestehende Unterhaltungen werden direkt über die Unterhaltungs-Endpunkte geöffnet. Bei geschlossenen oder gelöschten Anzeigen darf der Start-Endpoint nicht verwendet werden.
 
-* Eigene Anzeige: `409 Conflict`.
-* Geschlossene oder gelöschte Anzeige: immer `409 Conflict`, auch wenn bereits eine Unterhaltung existiert. Diese Prüfung erfolgt vor einer Wiederverwendung.
-* Pro Anzeige und Interessent höchstens eine Unterhaltung.
-* Bestehende Unterhaltung wird nur bei `ACTIVE`, nicht gelöschter Anzeige wiederverwendet.
-* Bestehende Unterhaltungen werden direkt über die Unterhaltungs-Endpunkte geöffnet, insbesondere `GET /api/unterhaltungen/{id}`. Bei geschlossenen Anzeigen wird dazu nicht dieser Start-Endpoint verwendet.
-* Das öffentliche Profil ist ohne Anmeldung abrufbar.
-- Die Benutzer-ID wird aus dem URL-Pfad bestimmt.
-- Persönliche Statistiken werden nicht ausgegeben.
-- E-Mail-Adresse und Passwort-Hash werden nicht ausgegeben.
-- Optionale Profilfelder dürfen null sein.
-- Technologien werden alphabetisch sortiert.
-- Ein fehlender Benutzer oder ein fehlendes Profil
-  führt zu 404 Not Found.
+**Fehler:** `400`, `401`, `403`, `404`, `409`
 
-**Fehler:** `404`
-
-\---
+---
 
 ### Eigene Unterhaltungen
 
@@ -711,7 +697,7 @@ Der Endpoint darf ausschließlich für `ACTIVE`, nicht gelöschte Anzeigen verwe
 **Erfolg:** `200 OK`
 
 ```json
-\\\\\\\[
+[
   {
     "id": 7,
     "anzeige": {
@@ -731,7 +717,18 @@ Der Endpoint darf ausschließlich für `ACTIVE`, nicht gelöschte Anzeigen verwe
 ]
 ```
 
-\---
+**Geschäftsregeln:**
+
+- Es werden ausschließlich Unterhaltungen des angemeldeten Benutzers zurückgegeben, unabhängig von seiner Rolle.
+- Bestehende Unterhaltungen geschlossener und gelöschter Anzeigen bleiben sichtbar.
+- `letzteNachricht` ist niemals `null`. Die letzte Nachricht wird nach `gesendetAm DESC`, danach `id DESC` bestimmt.
+- Die Übersicht wird nach dem Zeitpunkt der letzten Nachricht absteigend und anschließend nach der Unterhaltungs-ID absteigend sortiert.
+- `ungeleseneNachrichten` zählt ausschließlich ungelesene Nachrichten des anderen Teilnehmers.
+- Der Abruf verändert den Lesestatus nicht. Ohne eigene Unterhaltungen wird `[]` zurückgegeben.
+
+**Fehler:** `401`
+
+---
 
 ### Unterhaltung anzeigen
 
@@ -743,43 +740,36 @@ Der Endpoint darf ausschließlich für `ACTIVE`, nicht gelöschte Anzeigen verwe
 
 **Geschäftsregeln:**
 
-- Nur Eigentümer und Interessent der jeweiligen
-  Unterhaltung dürfen diese öffnen.
+- Nur Eigentümer und Interessent der jeweiligen Unterhaltung dürfen diese öffnen.
 - Die Benutzer-ID wird ausschließlich aus der Session bestimmt.
-- Die Teilnahme an einer anderen Unterhaltung derselben
-  Anzeige berechtigt nicht zum Zugriff.
-- Bestehende Unterhaltungen bleiben nach dem Schließen
-  oder Soft Delete einer Anzeige verfügbar.
-- Der Abruf verändert weder Nachrichten noch Lesestatus.
-- Die Nachrichten werden über einen separaten Endpoint geladen.
+- Die Teilnahme an einer anderen Unterhaltung derselben Anzeige berechtigt nicht zum Zugriff.
+- Bestehende Unterhaltungen bleiben nach dem Schließen oder Soft Delete einer Anzeige verfügbar.
+- Der Abruf verändert weder Nachrichten noch Lesestatus oder Aktivitätszeitpunkt.
+- Die Übersicht wird über `GET /api/unterhaltungen` und der Nachrichtenverlauf über einen separaten Endpoint geladen.
 
-**Fehler:**
+**Fehler:** `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`
 
-- `401 UNAUTHORIZED`
-- `403 FORBIDDEN`
-- `404 NOT_FOUND`
+---
 
-\---
-
-## 9\. Nachrichten
+## 9. Nachrichten
 
 ### Nachrichten laden
 
-`GET /api/unterhaltungen/{id}/nachrichten?page=0\\\\\\\&size=50`
+`GET /api/unterhaltungen/{id}/nachrichten?page=0&size=50`
 
 **Authentifizierung erforderlich:** Ja
 
 Standard:
 
-* `page = 0`
-* `size = 50`
-* maximale `size = 100`
+- `page = 0`
+- `size = 50`
+- minimale `size = 1`, maximale `size = 100`
 
 **Erfolg:** `200 OK`
 
 ```json
 {
-  "content": \\\\\\\[
+  "content": [
     {
       "id": 101,
       "absender": {
@@ -800,7 +790,19 @@ Standard:
 
 `page`, `size`, `totalElements` und `totalPages` sind Pagination-Metadaten und werden nicht als Nachrichtenspalten gespeichert.
 
-\---
+**Geschäftsregeln:**
+
+- Nur Teilnehmer der Unterhaltung dürfen Nachrichten abrufen. Die Benutzer-ID stammt ausschließlich aus der Session.
+- `page` beginnt bei 0; `size` liegt zwischen 1 und 100. Ein Offset (`page * size`) oberhalb von 2147483647 wird abgelehnt.
+- Seite 0 enthält die neuesten Nachrichten. Weitere Seiten enthalten ältere Nachrichten.
+- Die Seitenauswahl erfolgt nach `gesendetAm DESC, id DESC`; innerhalb jeder Seite wird die Reihenfolge umgekehrt (`gesendetAm ASC, id ASC`).
+- Nicht vorhandene Seiten liefern eine leere `content`-Liste mit den Pagination-Metadaten.
+- Nachrichten geschlossener und gelöschter Anzeigen bleiben für Teilnehmer verfügbar.
+- Der Abruf verändert weder den Lesestatus noch den Aktivitätszeitpunkt.
+
+**Fehler:** `400`, `401`, `403`, `404`
+
+---
 
 ### Nachricht senden
 
@@ -808,17 +810,32 @@ Standard:
 
 **Authentifizierung erforderlich:** Ja
 
+**Request-Body:**
+
 ```json
 {
   "inhalt": "Hallo, dein Projekt klingt interessant."
 }
 ```
 
-**Erfolg:** `201 Created`
+**Erfolg:** `201 Created` ohne Response-Body.
 
-Der Absender wird aus der Session bestimmt. `absenderId` wird nicht vom Client akzeptiert.
+**Geschäftsregeln:**
 
-\---
+- Nur Eigentümer und Interessent der konkreten Unterhaltung dürfen Nachrichten senden.
+- Der Absender wird ausschließlich aus der Session bestimmt. Ein zusätzliches Client-Feld wie `absenderId` darf die Absenderidentität nicht beeinflussen.
+- `inhalt` ist verpflichtend und muss nach dem Trimmen 1–2000 Zeichen enthalten; reine Leerzeichen sind ungültig. Es wird nur Text unterstützt.
+- Die Nachricht gehört zu einer bereits vorhandenen Unterhaltung. Dieser Endpoint erstellt keine Unterhaltung.
+- Der Versandzeitpunkt wird serverseitig bestimmt; neue Nachrichten besitzen `gelesen = false`.
+- Bestehende Unterhaltungen dürfen auch nach Schließen oder Soft Delete der Anzeige fortgesetzt werden.
+- Nachricht und Aktivitätszeitpunkt der Unterhaltung werden innerhalb derselben Transaktion gespeichert. Bei einem Fehler wird die gesamte Operation zurückgerollt.
+- `unterhaltungen.aktualisiert_am` wird beim Start und beim Versand mit `GREATEST(aktualisiert_am, gesendet_am)` aktualisiert, damit ein älterer Zeitstempel keinen neueren überschreibt.
+- Ein erneuter erfolgreicher POST sendet eine weitere Nachricht. Der Versand ist nicht idempotent; automatische Wiederholungen können Duplikate verursachen. Die Wiederverwendung beim Start einer Unterhaltung ist davon getrennt.
+- CSRF-Schutz ist für diesen POST erforderlich.
+
+**Fehler:** `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN` (einschließlich fehlendem/ungültigem CSRF-Token), `404 NOT_FOUND`
+
+---
 
 ### Als gelesen markieren
 
@@ -830,9 +847,9 @@ Der Absender wird aus der Session bestimmt. `absenderId` wird nicht vom Client a
 
 Nur Nachrichten des anderen Teilnehmers werden als gelesen markiert.
 
-\---
+---
 
-## 10\. UI-Funktionen ohne Backend im MVP
+## 10. UI-Funktionen ohne Backend im MVP
 
 Die folgenden Elemente der Mockups besitzen im MVP bewusst keinen funktionalen Backend-Endpoint:
 
@@ -841,4 +858,3 @@ Die folgenden Elemente der Mockups besitzen im MVP bewusst keinen funktionalen B
 * Datei-Anhang im Nachrichtenbereich
 
 Das Frontend soll diese Elemente für die erste Version ausblenden oder deaktiviert darstellen. Es darf dafür keine nicht dokumentierten Endpoints erfinden.
-
