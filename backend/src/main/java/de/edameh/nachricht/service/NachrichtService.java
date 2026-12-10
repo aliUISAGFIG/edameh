@@ -16,8 +16,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.awt.print.Pageable;
-
 @Service
 @RequiredArgsConstructor
 public class NachrichtService {
@@ -105,6 +103,24 @@ public class NachrichtService {
         }
 
 
+    }
+
+    @Transactional
+    public void nachrichtenAlsGelesenMarkieren(
+            Long unterhaltungsId,
+            Long benutzerId
+    ){
+
+        Unterhaltung unterhaltung =
+                unterhaltungZugriffService.ladeUnterhaltungFuerTeilnehmer(unterhaltungsId, benutzerId);
+
+        Long andereTeilnehmerId = unterhaltung.getEigentuemer().
+                getId().
+                equals(benutzerId) ?
+                unterhaltung.getInteressent().getId() :
+                unterhaltung.getEigentuemer().getId();
+
+        nachrichtRepository.markiereAlsGelesen(unterhaltungsId , andereTeilnehmerId);
     }
 
 //----------------------------------------------------Hilfsmethoden-----------------------------------------------------

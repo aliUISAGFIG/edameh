@@ -675,7 +675,7 @@ In beiden Erfolgsfällen:
 
 - Der Nachrichteninhalt ist verpflichtend; nach dem Trimmen sind 1–2000 Zeichen erlaubt.
 - Die Interessenten-ID wird ausschließlich aus der Session bestimmt; der Eigentümer wird aus der Anzeige übernommen.
-- Eine neue Unterhaltung wird zusammen mit ihrer ersten Nachricht in einer gemeinsamen Transaktion erstellt. Die erste Nachricht besitzt `gelesen = false`.
+- Eine neue Unterhaltung wird zusammen mit ihrer ersten Nachricht in einer gemeinsamen Transaktion erstellt. Die erste Nachricht besitzt `gelesen = false`. Der Aktivitätszeitpunkt wird in derselben Transaktion mit `GREATEST(aktualisiert_am, gesendet_am)` aktualisiert.
 - Leere Unterhaltungen sind fachlich nicht zulässig. Die Regel wird durch die Anwendung durchgesetzt; die Datenbank besitzt dafür keinen eigenständigen Constraint.
 - Pro Anzeige und Interessent existiert höchstens eine Unterhaltung. Die Unique Constraint und die pessimistische Sperre der Anzeige sichern den Start gegen konkurrierende Anfragen ab.
 - Wiederholte Startanfragen für dieselbe aktive Anzeige geben die bestehende Unterhaltung zurück, ohne eine weitere Nachricht zu speichern. Bei `200` wurde der übergebene Text nicht erneut gesendet.
@@ -843,9 +843,23 @@ Standard:
 
 **Authentifizierung erforderlich:** Ja
 
-**Erfolg:** `204 No Content`
+**Request-Body:** keiner.
 
-Nur Nachrichten des anderen Teilnehmers werden als gelesen markiert.
+**Erfolg:** `204 No Content` ohne Response-Body.
+
+**Geschäftsregeln:**
+
+- Nur Eigentümer und Interessent der konkreten Unterhaltung dürfen den Lesestatus aktualisieren. Die Identität stammt ausschließlich aus der Session; die ID des anderen Teilnehmers wird serverseitig bestimmt.
+- Alle zum Zeitpunkt der UPDATE-Anweisung sichtbaren, noch ungelesenen Nachrichten des anderen Teilnehmers in dieser Unterhaltung werden auf `gelesen = true` gesetzt. Die eigenen Nachrichten und Nachrichten anderer Unterhaltungen bleiben unverändert.
+- Die Aktualisierung erfolgt in einer Transaktion und in einer einzigen mengenorientierten UPDATE-Anweisung. Nachrichten werden dafür nicht einzeln geladen.
+- Wiederholte Anfragen ohne neue empfangene Nachrichten und Anfragen ohne ungelesene empfangene Nachrichten liefern ebenfalls `204`; die Operation ist idempotent bei unverändertem Nachrichtenbestand.
+- Nachrichten, die nach der UPDATE-Anweisung neu gespeichert werden, bleiben zunächst ungelesen. Für den MVP gilt die Markierung der gesamten Unterhaltung, nicht nur der geladenen Seite. Eine exakt an den gesehenen Nachrichten orientierte Lesebestätigung (z. B. mit Nachrichten-ID als Wasserzeichen) ist nicht Bestandteil dieses Vertrags.
+- Die Unterhaltungsübersicht zählt die verbleibenden ungelesenen Nachrichten des anderen Teilnehmers; der Absender kann den aktualisierten Lesestatus beim erneuten Abruf der Nachrichten sehen.
+- Bestehende Unterhaltungen geschlossener und gelöschter Anzeigen bleiben für Teilnehmer zugänglich.
+- Der Versandzeitpunkt, Nachrichteninhalt und `unterhaltungen.aktualisiert_am` bleiben unverändert. GET-Anfragen ändern weiterhin keinen Lesestatus.
+- Für den PATCH ist ein gültiger CSRF-Token erforderlich.
+
+**Fehler:** `401 UNAUTHORIZED`, `403 FORBIDDEN` (einschließlich fehlendem/ungültigem CSRF-Token), `404 NOT_FOUND`.
 
 ---
 

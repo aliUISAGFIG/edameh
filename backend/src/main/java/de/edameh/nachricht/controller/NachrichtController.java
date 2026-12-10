@@ -12,14 +12,14 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/unterhaltungen/{unterhaltungId:[0-9]+}/nachrichten")
+@RequestMapping("/api/unterhaltungen/{unterhaltungId:[0-9]+}")
 @RequiredArgsConstructor
 public class NachrichtController {
 
     private final NachrichtService nachrichtService;
 
 
-    @GetMapping
+    @GetMapping("/nachrichten")
     public NachrichtenSeiteResponse nachrichtenLaden(
             @PathVariable("unterhaltungId") Long unterhaltungId,
             @AuthenticationPrincipal AngemeldeterBenutzer benutzer,
@@ -41,7 +41,7 @@ public class NachrichtController {
 
     }
 
-    @PostMapping
+    @PostMapping("/nachrichten")
     @ResponseStatus(HttpStatus.CREATED)
     public void nachrichtSenden(@PathVariable("unterhaltungId") Long unterhaltungId,
                                 @AuthenticationPrincipal AngemeldeterBenutzer absender,
@@ -60,6 +60,27 @@ public class NachrichtController {
                 absender.id(),
                 request);
 
+    }
+
+    @PatchMapping("/gelesen")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void nachrichtenAlsGelesenMarkieren(
+            @PathVariable("unterhaltungId") Long unterhaltungId,
+            @AuthenticationPrincipal AngemeldeterBenutzer benutzer
+    ) {
+
+        if (benutzer == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Anmeldung erforderlich."
+            );
+        }
+
+        nachrichtService.nachrichtenAlsGelesenMarkieren(
+                unterhaltungId,
+                benutzer.id()
+        );
     }
     
 }

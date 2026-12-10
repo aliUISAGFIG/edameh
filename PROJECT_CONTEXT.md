@@ -2,18 +2,18 @@
 
 ## Aktueller Stand
 
-Stand: 2026-12-08, vor der Abnahme des Nachrichtenversands.
+Stand: 2026-12-09, vor der Abnahme der Lesestatus-Aktualisierung.
 
 - Authentifizierung, Benutzer, Kategorie, Technologie, Anzeige und Profil sind implementiert; eigene Profile sind abrufbar und bearbeitbar, öffentliche Profile sind ohne Anmeldung sichtbar.
-- Das Unterhaltungsmodul ist implementiert: Start mit erster Nachricht, Übersicht und Zugriffskontrolle auf einzelne Unterhaltungen.
-- Der paginierte Nachrichtenabruf ist implementiert. Die erste Seite enthält die neuesten Nachrichten, die Ausgabe innerhalb einer Seite erfolgt chronologisch.
-- Flyway-Migrationen V1 bis V7 sind vorhanden. Für den Nachrichtenversand wird keine neue Migration benötigt.
-- Letzter dokumentierter vollständiger Backend-Lauf aus ZIP (5): 157 erfolgreiche Tests. Für die danach umgesetzte Zugriffskontrolle und den Nachrichtenabruf meldet der Entwickler erfolgreiche Tests; rechnerischer Sollstand: 186 Backend-Tests. Der aktuelle Maven-Bericht wurde nicht bereitgestellt.
-- Frontend: 46 erfolgreiche Tests, ESLint, TypeScript und Production Build für den Start mit erster Nachricht nach Entwicklerbericht; nach der Pagination-Anpassung meldet der Entwickler erfolgreiche Tests (rechnerisch 47 Frontend-Tests).
-- Der Start mit erster Nachricht und die Nachrichtenpagination sind auch im Mock-Frontend umgesetzt. Die echte Frontend-Backend-Integration ist noch nicht bestätigt.
-- Aktuelle Aufgabe: Nachrichtenversand implementieren und testen. Die Änderungen dieses Arbeitsschritts sind noch nicht als umgesetzt oder getestet bestätigt.
+- Das Unterhaltungsmodul ist implementiert: atomarer Start mit erster Nachricht, Übersicht und Zugriffskontrolle auf einzelne Unterhaltungen.
+- Nachrichtenabruf mit Pagination und Nachrichtenversand mit atomarer Aktualisierung der letzten Aktivität sind implementiert und getestet.
+- Flyway-Migrationen V1 bis V7 sind vorhanden. Für die Lesestatus-Aktualisierung ist keine neue Migration erforderlich.
+- Backend: 207 Tests, 0 Failures, 0 Errors, 0 Skipped laut den 27 Surefire-XML-Berichten aus `Edameh Projekt(7).zip`. Davon 18 Tests für Nachrichtenabruf, 22 für Nachrichtenversand, 10 für Unterhaltungszugriff, 23 für Unterhaltungsstart und 9 für die Übersicht.
+- Frontend: 46 erfolgreiche Tests, ESLint, TypeScript und Production Build für den Start mit erster Nachricht laut Entwicklerbericht; die Pagination-Anpassung wurde ebenfalls als erfolgreich gemeldet (Sollstand 47 Frontend-Tests). Im aktuellen ZIP befindet sich nach dem Mock-GET-Handler für Nachrichten ein zusätzliches Komma (`}),,`), das vor dem Commit zu entfernen und anschließend mit Test, Lint und Build zu prüfen ist. Ein aktueller vollständiger Frontend-Testbericht liegt nicht vor.
+- Frontend und Mock API unterstützen bereits den PATCH zum Markieren gelesener Nachrichten. Die echte Frontend-Backend-Integration ist noch nicht bestätigt.
+- Aktuelle Aufgabe: `PATCH /api/unterhaltungen/{id}/gelesen` implementieren und testen. Die Änderungen dieses Arbeitsschritts sind noch nicht als umgesetzt oder getestet bestätigt.
 
-Dokumentationsbasis: letzter verfügbarer vollständiger Projektstand `Edameh Projekt(5).zip`, ergänzt um die anschließend im Gespräch bestätigten Arbeitsschritte. Spätere lokale, nicht übermittelte Änderungen konnten nicht verglichen werden.
+Dokumentationsbasis: `Edameh Projekt(7).zip` einschließlich Sourcecode und Surefire-Berichten. Die API-Vertragsdatei heißt im ZIP `docs/design/api-contract .md` (zusätzliches Leerzeichen); beim Ersetzen ist der kanonische Dateiname `api-contract.md` ohne Leerzeichen zu verwenden.
 
 ---
 
@@ -37,7 +37,8 @@ Dokumentationsbasis: letzter verfügbarer vollständiger Projektstand `Edameh Pr
 - Die Unterhaltungsübersicht verwendet eine SQL-Projektion mit `JOIN LATERAL` und stabiler Sortierung; V6 stellt passende Indizes bereit.
 - `UnterhaltungZugriffService` zentralisiert die Autorisierung. `Propagation.MANDATORY` erzwingt eine bestehende Transaktion; `Unterhaltung.istTeilnehmer()` kapselt die Teilnehmerprüfung. Jeder private Nachrichten-Endpoint prüft den Zugriff eigenständig.
 - Nachrichtenabruf: `PageRequest`, `EntityGraph(attributePaths = "absender")`, Offset-Pagination, absteigende Seitenauswahl und chronologische Ausgabe innerhalb der Seite.
-- Nachrichtenversand (aktueller Umsetzungsschritt): `NachrichtEingabeRequest` wird wiederverwendet; ein atomarer nativer UPDATE mit PostgreSQL `GREATEST` aktualisiert die letzte Aktivität in derselben Transaktion. Der Versand ist nicht idempotent. Der Bulk-UPDATE aktualisiert bereits geladene Entities im Persistence Context nicht automatisch.
+- Nachrichtenversand: `NachrichtEingabeRequest` wird wiederverwendet; ein atomarer nativer UPDATE mit PostgreSQL `GREATEST` aktualisiert die letzte Aktivität in derselben Transaktion. Der Versand ist nicht idempotent. Der Bulk-UPDATE aktualisiert bereits geladene Entities im Persistence Context nicht automatisch.
+- Lesestatus (aktueller Umsetzungsschritt): JPQL-Bulk-UPDATE im `NachrichtRepository` für ungelesene Nachrichten des anderen Teilnehmers, `@Transactional` im `NachrichtService`, Autorisierung über `UnterhaltungZugriffService.ladeUnterhaltungFuerTeilnehmer()`. Keine Nachricht-Entities werden für die Änderung geladen; der partielle Index aus V6 unterstützt den Filter. Der Aktivitätszeitpunkt bleibt unverändert. Keine automatische Cache-Bereinigung notwendig, solange die Operation keine Nachricht-Entities lädt oder danach weiterverwendet.
 
 ---
 ## Umgesetzte Backend-Module und Authentifizierungsfluss (Stand 2026-11-20)
@@ -132,12 +133,12 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 
 ### Nachrichten
 
-- Nur Teilnehmer der konkreten Unterhaltung dürfen Nachrichten laden oder senden; die Benutzer-ID stammt aus der Session.
+- Nur Teilnehmer der konkreten Unterhaltung dürfen Nachrichten laden, senden oder den Lesestatus aktualisieren; die Benutzer-ID stammt aus der Session.
 - Nachrichten enthalten ausschließlich Text (1–2000 Zeichen nach dem Trimmen), einen Absender, einen serverseitigen Versandzeitpunkt und einen Lesestatus.
 - `GET /api/unterhaltungen/{id}/nachrichten`: Standardgröße 50, maximal 100. Seite 0 enthält die neuesten Nachrichten; weitere Seiten ältere Nachrichten. Innerhalb einer Seite ist die Ausgabe chronologisch, bei gleichem Zeitstempel entscheidet die Nachrichten-ID. Ungültige Pagination liefert `400`; außerhalb des Bereichs ist `content` leer.
-- Der GET-Endpoint ändert keinen Lesestatus. Der separate PATCH-Endpoint ist noch zu implementieren.
-- `POST /api/unterhaltungen/{id}/nachrichten` (aktueller Umsetzungsschritt): `201 Created` ohne Body, `inhalt` verpflichtend, Absender aus der Session, `gelesen = false`, Zugriff auch bei geschlossener oder gelöschter Anzeige. Kein Anlegen neuer Unterhaltungen.
-- Versand und Aktualisierung von `unterhaltungen.aktualisiert_am` erfolgen atomar. `GREATEST` verhindert rückläufige Aktivitätszeitpunkte. Auch der Start mit erster Nachricht wird entsprechend ergänzt.
+- Der GET-Endpoint ändert keinen Lesestatus. `PATCH /api/unterhaltungen/{id}/gelesen` (aktueller Umsetzungsschritt) markiert alle noch ungelesenen Nachrichten des anderen Teilnehmers in der Unterhaltung, nicht nur die angezeigte Seite. Erfolg: `204 No Content`, auch wenn keine Zeile zu aktualisieren ist. Eigene Nachrichten, andere Unterhaltungen und Aktivitätszeitpunkt bleiben unverändert. Wiederholte Anfragen sind bei unverändertem Nachrichtenbestand idempotent. Der PATCH erfordert Authentifizierung und CSRF; bestehende Unterhaltungen inaktiver Anzeigen bleiben zugänglich.
+- `POST /api/unterhaltungen/{id}/nachrichten`: `201 Created` ohne Body, `inhalt` verpflichtend, Absender aus der Session, `gelesen = false`, Zugriff auch bei geschlossener oder gelöschter Anzeige. Kein Anlegen neuer Unterhaltungen.
+- Versand und Aktualisierung von `unterhaltungen.aktualisiert_am` erfolgen atomar. `GREATEST` verhindert rückläufige Aktivitätszeitpunkte. Auch beim Start mit erster Nachricht wird die Aktivitätszeit entsprechend aktualisiert.
 - Jede erfolgreiche reguläre Send-Anfrage speichert eine Nachricht. Idempotency Keys sind nicht Teil dieses Schrittes.
 
 ### Anzeigename und Profilbearbeitung
@@ -197,37 +198,39 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 
 ## Aktueller Arbeitsschritt
 
-Das Nachrichtenmodul wird vervollständigt.
+Das Nachrichtenmodul wird mit der Lesestatus-Aktualisierung vervollständigt.
 
-Bereits implementiert und laut Entwickler getestet:
+Bereits implementiert und durch die Testberichte bestätigt:
 
 - `POST /api/anzeigen/{anzeigeId}/unterhaltungen`
 - `GET /api/unterhaltungen`
 - `GET /api/unterhaltungen/{id}`
 - `GET /api/unterhaltungen/{id}/nachrichten`
+- `POST /api/unterhaltungen/{id}/nachrichten`
 
-Aktuell umzusetzen: `POST /api/unterhaltungen/{id}/nachrichten`.
+Aktuell umzusetzen: `PATCH /api/unterhaltungen/{id}/gelesen`.
 
-- Vorhandenen `NachrichtController`, `NachrichtService` und `NachrichtEingabeRequest` erweitern bzw. wiederverwenden.
-- Autorisierung über `UnterhaltungZugriffService`; Absender aus dem Session-Benutzer und der geladenen Unterhaltung bestimmen.
-- Nachricht speichern und letzten Aktivitätszeitpunkt mittels atomarem UPDATE aktualisieren; Start-Service analog ergänzen.
-- Integrationstests für Berechtigung, Validierung, CSRF, fortgesetzte Unterhaltung inaktiver Anzeigen, Inbox und Rollback sowie konkurrierenden Versand ausführen.
-- Teststatus für diesen Schritt: ausstehend. Nach Erfolg den Teststand und den Umsetzungsschritt bestätigen.
+- `NachrichtRepository.markiereAlsGelesen(...)`: gezielter JPQL-Bulk-UPDATE nach Unterhaltungs-ID, ID des anderen Teilnehmers und ungelesenem Zustand.
+- `NachrichtService.nachrichtenAlsGelesenMarkieren(...)`: Transaktion, zentrale Teilnehmerprüfung, Ermittlung des anderen Teilnehmers anhand der Session und UPDATE.
+- `NachrichtController`: gemeinsamer Basispfad `/api/unterhaltungen/{unterhaltungId:[0-9]+}`, GET und POST unter `/nachrichten`, PATCH unter `/gelesen`; bestehende öffentliche URLs bleiben unverändert.
+- Integrationstests für beide Rollen, Isolation, idempotente Wiederholung, Gäste, veraltete Session, CSRF, fehlende Unterhaltung, manipulierte Benutzer-ID, inaktive Anzeigen und später neu gesendete Nachrichten.
+- Mock API und Client enthalten die Lesestatus-Operation bereits. Zusätzliches Komma im Mock-Handler korrigieren; Frontend-Test, Lint und Build erneut ausführen.
+- Teststatus für diesen Schritt: ausstehend; nach Erfolg die tatsächliche Testanzahl und den Umsetzungsschritt bestätigen.
 
 ## Nächster Schritt
 
-1. Aktuellen Nachrichtenversand fertigstellen und alle Tests ausführen.
-2. Nachrichten als gelesen markieren: `PATCH /api/unterhaltungen/{id}/gelesen`.
-3. Backend Review und Security Review.
-4. Frontend mit dem echten Backend verbinden und die Ende-zu-Ende-Flows testen.
-5. Laden älterer Nachrichten in der UI ergänzen und MVP vorbereiten.
+1. Lesestatus-Aktualisierung fertigstellen und alle Tests ausführen.
+2. Backend Review und Security Review: sämtliche MVP-Endpunkte, Berechtigungen, Validierung, Fehlerbehandlung, Transaktionen, Datenintegrität, Testabdeckung und Produktionskonfiguration prüfen.
+3. Frontend mit dem echten Backend verbinden und die Ende-zu-Ende-Flows testen.
+4. Laden älterer Nachrichten in der UI ergänzen und Lesestatus-Synchronisation prüfen.
+5. MVP vorbereiten.
 
 ## Offene Entscheidungen
 
 - Leere Unterhaltungen sind nicht mehr zulässig. Die Regel ist auf Anwendungsebene umgesetzt; ältere direkt per SQL erzeugte Testfixtures sollen beim abschließenden Review angepasst werden.
 - Reihenfolge der Nachrichtenseiten ist festgelegt. Die UI für ältere Seiten fehlt noch; Cursor-Pagination bleibt eine spätere Option (Offset-Pagination kann bei neuen Nachrichten Seiten verschieben).
 - Die reguläre Send-Anfrage ist nicht idempotent; keine automatische Wiederholung ohne gesondertes Konzept zur Deduplizierung.
-- Echte Frontend-Backend-Integration und Lesestatus-Synchronisation sind offen.
+- Echte Frontend-Backend-Integration und Lesestatus-Synchronisation sind offen. Der PATCH markiert im MVP die ganze Unterhaltung, einschließlich nicht geladener Seiten und eventuell zwischen GET und PATCH eingegangener Nachrichten. Ein Lesewasserzeichen für tatsächlich gesehene Nachrichten bleibt eine spätere Erweiterung. Die UI soll beim Integrationsreview auch neu eingehende ungelesene Nachrichten und die Invalidierung des Nachrichtencaches zuverlässig behandeln.
 - Vor Veröffentlichung: BCrypt-Eingabegrenze (72 Bytes), Rate Limiting, Produktions-/Cookie-/CORS-Konfiguration und Geheimnisverwaltung überprüfen.
 - Andere fachliche Dokumente (`domaenenmodell.md`, `datenbankentwurf.md`, `frontend-vorgaben.md`, `user-flows.md`) auf Übereinstimmung mit der Regel „Unterhaltung mit erster Nachricht“ prüfen; in diesem Aktualisierungsschritt wurden nur API Contract und Project Context bearbeitet.
 
@@ -235,7 +238,15 @@ Aktuell umzusetzen: `POST /api/unterhaltungen/{id}/nachrichten`.
 
 ## Änderungsprotokoll
 
-### 2026-12-08 – Nachrichten laden und nächster Schritt Nachrichtenversand
+### 2026-12-09 – Nachrichtenversand abgenommen; Lesestatus als nächster Schritt
+
+- Nachrichtenversand einschließlich atomarer Aktivitätsaktualisierung beim Start und beim regulären Versand implementiert; 22 Sendetests erfolgreich.
+- Alle 207 Backend-Tests laut Surefire-Berichten im ZIP (7) erfolgreich; kein eigener erneuter Testlauf durch die Dokumentationsaktualisierung.
+- Vertrag für PATCH `/api/unterhaltungen/{id}/gelesen` präzisiert: transaktionaler Bulk-UPDATE nur für ungelesene Fremdnachrichten, 204 auch ohne Änderungen, keine Änderung der letzten Aktivität, CSRF und Teilnehmerprüfung.
+- Umsetzungs- und Teststatus des PATCH noch offen; danach Backend- und Security-Review.
+- Zusätzliches Komma im Mock-Handler entdeckt; lokale Frontend-Korrektur und erneuter Test/Build erforderlich. API-Vertragsdatei ohne versehentliches Leerzeichen im Dateinamen bereitgestellt.
+
+### 2026-12-08 – Nachrichten laden und nächster Schritt Nachrichtenversand (historischer Stand)
 
 - Paginierten Nachrichtenabruf einschließlich Zugriffskontrolle, DTOs und `EntityGraph` umgesetzt; Mock API angepasst. Erfolgreicher Testlauf vom Entwickler bestätigt.
 - Neuer Vertrag für `POST /api/unterhaltungen/{id}/nachrichten`: 201 ohne Body, Absender aus Session, ungelesene Nachricht, atomare Aktualisierung der Aktivitätszeit.
