@@ -6,6 +6,8 @@ Dieses Dokument ist die **verbindliche Source of Truth** für die REST-API des M
 
 **Basis-Pfad:** `/api`
 
+Stand 2026-12-10: Lesestatus laut Entwickler erfolgreich implementiert und getestet. Die neuen Passwortgrenzen und die Laufzeit-Härtung beschreiben den Zielvertrag des Reviews 12.1; ihre Umsetzung und Abnahme stehen noch aus.
+
 ---
 
 ## 1. Gemeinsame Regeln
@@ -92,7 +94,8 @@ Typische Codes:
 |-|-|
 |eMail|gültige E-Mail, max. 254 Zeichen|
 |anzeigename|3–50 Zeichen|
-|passwort|8–100 Zeichen|
+|passwort / passwortBestaetigung (Registrierung)|Mindestens 8 UTF-16-Codeeinheiten, nicht nur Leerraum; maximal 72 UTF-8-Bytes|
+|passwort (Anmeldung)|Mindestens 8 UTF-16-Codeeinheiten, nicht nur Leerraum; maximal 72 UTF-8-Bytes|
 |ueberMich|max. 1000 Zeichen|
 |standort|max. 120 Zeichen|
 |githubLink / linkedinLink|gültige URL, max. 500 Zeichen|
@@ -161,7 +164,9 @@ Typische Codes:
 
 Nach erfolgreicher Registrierung wird der Benutzer automatisch angemeldet und ein leeres Profil erstellt.
 
-**Fehler:** `400`, `409`
+**Passwortregeln (Security-Review 12.1, Zielvertrag):** Beide Passwortfelder müssen die Validierungsgrenzen einhalten und exakt übereinstimmen. Passwörter werden weder getrimmt noch gekürzt oder normalisiert. Die 72-Byte-Grenze bezieht sich auf UTF-8, nicht auf die Anzahl sichtbarer Zeichen. Ungültige Eingaben liefern `400 VALIDATION_ERROR` mit dem jeweiligen Feldfehler. Eine bereits registrierte E-Mail liefert weiterhin `409 EMAIL_ALREADY_EXISTS`.
+
+**Fehler:** `400 VALIDATION_ERROR`, `403 FORBIDDEN` bei fehlendem/ungültigem CSRF-Token, `409 EMAIL_ALREADY_EXISTS`.
 
 ---
 
@@ -188,7 +193,14 @@ Nach erfolgreicher Registrierung wird der Benutzer automatisch angemeldet und ei
 }
 ```
 
-**Fehler:** `400`, `401`
+**Geschäftsregeln (Security-Review 12.1, Zielvertrag):**
+
+- Für das Passwort gelten dieselben Eingabegrenzen wie bei der Registrierung. Es wird unverändert geprüft.
+- Ein unbekanntes Konto und ein falsches Passwort liefern für gültige Eingaben denselben Fehler `401 INVALID_CREDENTIALS`; es wird keine neue authentifizierte Session aufgebaut.
+- Zur Verringerung des Laufzeitunterschieds erfolgt auch für ein unbekanntes Konto eine BCrypt-Prüfung gegen einen beim Service-Start erzeugten Dummy-Hash. Dies ist keine Garantie für exakt gleiche Antwortzeiten.
+- Die E-Mail-Eindeutigkeit bei der Registrierung bleibt bewusst sichtbar; eine vollständige Verhinderung der Kontoenumeration ist daher nicht gewährleistet. Rate Limiting bleibt vor der Veröffentlichung umzusetzen.
+
+**Fehler:** `400 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS`, `403 FORBIDDEN` bei fehlendem/ungültigem CSRF-Token.
 
 ---
 

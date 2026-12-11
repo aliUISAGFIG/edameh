@@ -30,7 +30,7 @@ public interface NachrichtRepository extends JpaRepository<Nachricht, Long> {
               AND n.absender.id = :andererTeilnehmerId
               AND n.gelesen = false
             """)
-    int markiereAlsGelesen(
+    void markiereAlsGelesen(
             @Param("unterhaltungId") Long unterhaltungId,
             @Param("andererTeilnehmerId") Long andererTeilnehmerId
     );

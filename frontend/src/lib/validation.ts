@@ -8,7 +8,17 @@ const text = (min: number, max: number, name: string) =>
 const email = z
   .email('Bitte eine gültige E-Mail-Adresse eingeben.')
   .max(254, 'Höchstens 254 Zeichen.');
-const passwort = z.string().min(8, 'Mindestens 8 Zeichen.').max(100, 'Höchstens 100 Zeichen.');
+const passwort = z
+    .string()
+    .min(8, 'Mindestens 8 Zeichen.')
+    .refine(
+        (value) => value.trim().length > 0,
+        'Bitte Passwort eingeben.',
+    )
+    .refine(
+        (value) => new TextEncoder().encode(value).length <= 72,
+        'Das Passwort darf höchstens 72 UTF-8-Bytes enthalten.',
+    );
 const arbeitsweise = z.enum(['REMOTE', 'VOR_ORT', 'HYBRID'], {
   error: 'Bitte eine Arbeitsweise wählen.',
 });
@@ -17,20 +27,24 @@ const optionalUrl = z.union([
   z.url('Bitte eine gültige URL eingeben.').max(500, 'Höchstens 500 Zeichen.'),
 ]);
 export const loginSchema = z.object({
-  eMail: email,
-  passwort: z.string().min(1, 'Bitte Passwort eingeben.'),
-});
-export const registrationSchema = z
-  .object({
     eMail: email,
-    anzeigename: text(3, 50, 'Anzeigename'),
     passwort,
-    passwortBestaetigung: z.string(),
-  })
-  .refine((data) => data.passwort === data.passwortBestaetigung, {
-    path: ['passwortBestaetigung'],
-    message: 'Die Passwörter stimmen nicht überein.',
-  });
+});
+
+export const registrationSchema = z
+    .object({
+        eMail: email,
+        anzeigename: text(3, 50, 'Anzeigename'),
+        passwort,
+        passwortBestaetigung: passwort,
+    })
+    .refine(
+        (data) => data.passwort === data.passwortBestaetigung,
+        {
+            path: ['passwortBestaetigung'],
+            message: 'Die Passwörter stimmen nicht überein.',
+        },
+    );
 export const anzeigeSchema = z
   .object({
     titel: text(5, 120, 'Titel'),

@@ -160,7 +160,7 @@ export function RegisterForm() {
           label={f.label}
           hint={
             f.name === 'passwort'
-              ? '8–100 Zeichen.'
+              ? 'Mindestens 8 Zeichen, höchstens 72 UTF-8-Bytes.'
               : f.name === 'anzeigename'
                 ? '3–50 Zeichen. So sehen dich andere.'
                 : undefined

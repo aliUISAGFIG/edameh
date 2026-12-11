@@ -24,7 +24,7 @@ public class SessionAnmeldungService {
    private final SecurityContextRepository securityContextRepository; //برای ذخیره و بازیابی اطلاعات Authentication هست
    private final CookieCsrfTokenRepository csrfTokenRepository; // برای مدیریت CSRF Token داخل Cookie هست.
 
-   public void anmelden( Long benutzerId, HttpServletRequest request, HttpServletResponse response) //benutzerid = ایدی کاربری که لاگین موفق داشته , request = http anfrage die von der browser kam , response = http antwort die zu der browser geht
+   public void anmelden( Long benutzerId, HttpServletRequest request, HttpServletResponse response)
    {
     request.getSession(true); // اگه برای این درخواست Session وجود داره، همونو بده اگه وجود نداره، یکی بساز.
     request.changeSessionId(); // شناسه Session رو عوض کن مثلا قبل از login JSESSIONID=abc123 و بعدش میشه JSESSIONID=o3n883

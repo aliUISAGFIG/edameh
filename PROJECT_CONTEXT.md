@@ -2,18 +2,16 @@
 
 ## Aktueller Stand
 
-Stand: 2026-12-09, vor der Abnahme der Lesestatus-Aktualisierung.
+Stand: 2026-12-10, Beginn Backend Review & Security Review (12.1).
 
-- Authentifizierung, Benutzer, Kategorie, Technologie, Anzeige und Profil sind implementiert; eigene Profile sind abrufbar und bearbeitbar, öffentliche Profile sind ohne Anmeldung sichtbar.
-- Das Unterhaltungsmodul ist implementiert: atomarer Start mit erster Nachricht, Übersicht und Zugriffskontrolle auf einzelne Unterhaltungen.
-- Nachrichtenabruf mit Pagination und Nachrichtenversand mit atomarer Aktualisierung der letzten Aktivität sind implementiert und getestet.
-- Flyway-Migrationen V1 bis V7 sind vorhanden. Für die Lesestatus-Aktualisierung ist keine neue Migration erforderlich.
-- Backend: 207 Tests, 0 Failures, 0 Errors, 0 Skipped laut den 27 Surefire-XML-Berichten aus `Edameh Projekt(7).zip`. Davon 18 Tests für Nachrichtenabruf, 22 für Nachrichtenversand, 10 für Unterhaltungszugriff, 23 für Unterhaltungsstart und 9 für die Übersicht.
-- Frontend: 46 erfolgreiche Tests, ESLint, TypeScript und Production Build für den Start mit erster Nachricht laut Entwicklerbericht; die Pagination-Anpassung wurde ebenfalls als erfolgreich gemeldet (Sollstand 47 Frontend-Tests). Im aktuellen ZIP befindet sich nach dem Mock-GET-Handler für Nachrichten ein zusätzliches Komma (`}),,`), das vor dem Commit zu entfernen und anschließend mit Test, Lint und Build zu prüfen ist. Ein aktueller vollständiger Frontend-Testbericht liegt nicht vor.
-- Frontend und Mock API unterstützen bereits den PATCH zum Markieren gelesener Nachrichten. Die echte Frontend-Backend-Integration ist noch nicht bestätigt.
-- Aktuelle Aufgabe: `PATCH /api/unterhaltungen/{id}/gelesen` implementieren und testen. Die Änderungen dieses Arbeitsschritts sind noch nicht als umgesetzt oder getestet bestätigt.
+- Alle fachlichen MVP-Backend-Endpunkte sind laut Entwickler implementiert und getestet, einschließlich `PATCH /api/unterhaltungen/{id}/gelesen`.
+- Authentifizierung, Benutzer, Kategorie, Technologie, Anzeige, Profil, Unterhaltung und Nachricht sind implementiert.
+- Letzter direkt geprüfter Quellcode: `Edameh Projekt(7).zip` (vor Implementierung des Lesestatus-PATCH). Darin 207 Backend-Tests mit 0 Failures, 0 Errors, 0 Skipped. Der Entwickler meldet auch alle Tests des folgenden Lesestatus-Schritts erfolgreich; die tatsächliche neue Gesamtzahl und die aktuelle Sourcecode-Fassung wurden noch nicht vorgelegt. 220 war der erwartete, nicht verifizierte Gesamtstand.
+- Frontend: 46 erfolgreiche Tests, ESLint, TypeScript und Production Build für den Start mit erster Nachricht laut Entwicklerbericht; Pagination-Anpassung ebenfalls als erfolgreich gemeldet (Sollstand 47). Das zusätzliche Komma `}),,` im letzten ZIP wurde zuvor zur Korrektur benannt; lokaler Korrekturstand ist nicht verifiziert. Echte Frontend-Backend-Integration ist offen.
+- Flyway-Migrationen V1 bis V7. Keine neue Migration für Lesestatus oder Passwortvalidierung vorgesehen.
+- Aktuelle Aufgabe 12.1: BCrypt-Eingabegrenze (72 UTF-8-Bytes) und Laufzeit-Härtung der Anmeldung, mit Tests und synchronisierter Frontend-Validierung. Umsetzung und Testabnahme dieses Schritts stehen aus.
 
-Dokumentationsbasis: `Edameh Projekt(7).zip` einschließlich Sourcecode und Surefire-Berichten. Die API-Vertragsdatei heißt im ZIP `docs/design/api-contract .md` (zusätzliches Leerzeichen); beim Ersetzen ist der kanonische Dateiname `api-contract.md` ohne Leerzeichen zu verwenden.
+Dokumentationsbasis: `Edameh Projekt(7).zip`, die vollständigen Dokumentationsdateien des Lesestatus-Schritts und die aktuelle Erfolgsmeldung des Entwicklers. Im ZIP hieß die API-Vertragsdatei `api-contract .md`; der kanonische Dateiname lautet `api-contract.md`.
 
 ---
 
@@ -38,7 +36,9 @@ Dokumentationsbasis: `Edameh Projekt(7).zip` einschließlich Sourcecode und Sure
 - `UnterhaltungZugriffService` zentralisiert die Autorisierung. `Propagation.MANDATORY` erzwingt eine bestehende Transaktion; `Unterhaltung.istTeilnehmer()` kapselt die Teilnehmerprüfung. Jeder private Nachrichten-Endpoint prüft den Zugriff eigenständig.
 - Nachrichtenabruf: `PageRequest`, `EntityGraph(attributePaths = "absender")`, Offset-Pagination, absteigende Seitenauswahl und chronologische Ausgabe innerhalb der Seite.
 - Nachrichtenversand: `NachrichtEingabeRequest` wird wiederverwendet; ein atomarer nativer UPDATE mit PostgreSQL `GREATEST` aktualisiert die letzte Aktivität in derselben Transaktion. Der Versand ist nicht idempotent. Der Bulk-UPDATE aktualisiert bereits geladene Entities im Persistence Context nicht automatisch.
-- Lesestatus (aktueller Umsetzungsschritt): JPQL-Bulk-UPDATE im `NachrichtRepository` für ungelesene Nachrichten des anderen Teilnehmers, `@Transactional` im `NachrichtService`, Autorisierung über `UnterhaltungZugriffService.ladeUnterhaltungFuerTeilnehmer()`. Keine Nachricht-Entities werden für die Änderung geladen; der partielle Index aus V6 unterstützt den Filter. Der Aktivitätszeitpunkt bleibt unverändert. Keine automatische Cache-Bereinigung notwendig, solange die Operation keine Nachricht-Entities lädt oder danach weiterverwendet.
+- Lesestatus (laut Entwickler abgenommen): JPQL-Bulk-UPDATE im `NachrichtRepository` für ungelesene Nachrichten des anderen Teilnehmers, `@Transactional` im `NachrichtService`, Autorisierung über `UnterhaltungZugriffService.ladeUnterhaltungFuerTeilnehmer()`. Keine Nachricht-Entities werden für die Änderung geladen; der partielle Index aus V6 unterstützt den Filter. Der Aktivitätszeitpunkt bleibt unverändert. Keine automatische Cache-Bereinigung notwendig, solange die Operation keine Nachricht-Entities lädt oder danach weiterverwendet.
+
+- Security-Review 12.1 (geplant): wiederverwendbare Jakarta-Constraint `@Utf8MaxBytes(72)` für Passwortfelder; UTF-8-Byteprüfung statt einer alleinigen Zeichenzahlgrenze. `AnmeldungService` erzeugt einmalig einen Dummy-BCrypt-Hash und prüft auch bei unbekannter E-Mail genau einmal das eingegebene Passwort. Keine künstliche Wartezeit und keine Aussage über exakt konstante Laufzeit.
 
 ---
 ## Umgesetzte Backend-Module und Authentifizierungsfluss (Stand 2026-11-20)
@@ -56,7 +56,7 @@ Dokumentationsbasis: `Edameh Projekt(7).zip` einschließlich Sourcecode und Sure
 - `BenutzerRepository` und `ProfilRepository`: Spring Data JPA; die physische Profiltabelle heißt `profile` und das Package ebenfalls `profile`.
 - Flyway V3: Unique-Index `uq_benutzer_email_lower` auf `lower(e_mail)`; frühere Flyway-Dateien bleiben unverändert.
 - Tests: `RegistrierungIntegrationTest`, `AnmeldungAbmeldungIntegrationTest`, `RegistrierungFehlerIntegrationTest`, `RegistrierungRollbackIntegrationTest`, `BenutzerEmailUniqueIntegrationTest`, `RegistrierungHttpFehlerIntegrationTest`, `TestDatenbankIntegrationTest` sowie `EdamehApplicationTests` (Context-Start). Dazu gehören Session-/CSRF-Lebenszyklus, Login/Logout, fehlerhafte Eingaben, simuliertes Profil-Speicherproblem mit Transaktions-Rollback, echte PostgreSQL-Unique-Verletzung und HTTP-Fehlerzuordnung.
-- Testinfrastruktur: `de.edameh.auth.AbstractPostgresIntegrationTest` startet ein PostgreSQL-17-Testcontainer und gibt JDBC-Verbindungsdaten über `@DynamicPropertySource` weiter; `backend/src/test/resources/application-test.properties` aktiviert Flyway und Schema-Validierung. Alle Integrationstests und der Context-Test sollen ausschließlich das Testprofil verwenden. Der Entwickler bestätigt **16/16 erfolgreiche Tests** nach Anpassung des Context-Tests; die letzte hochgeladene ZIP-Kopie zeigt diese letzte lokale Anpassung noch nicht.
+- Testinfrastruktur: `de.edameh.auth.AbstractPostgresIntegrationTest` startet ein PostgreSQL-17-Testcontainer und gibt JDBC-Verbindungsdaten über `@DynamicPropertySource` weiter; `backend/src/test/resources/application-test.properties` aktiviert Flyway und Schema-Validierung. Alle Integrationstests und der Context-Test sollen ausschließlich das Testprofil verwenden. Historischer Stand (November): 16/16 erfolgreiche Tests nach Anpassung des Context-Tests; der aktuelle bestätigte Stand ist oben dokumentiert.
 
 ---
 
@@ -136,7 +136,7 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 - Nur Teilnehmer der konkreten Unterhaltung dürfen Nachrichten laden, senden oder den Lesestatus aktualisieren; die Benutzer-ID stammt aus der Session.
 - Nachrichten enthalten ausschließlich Text (1–2000 Zeichen nach dem Trimmen), einen Absender, einen serverseitigen Versandzeitpunkt und einen Lesestatus.
 - `GET /api/unterhaltungen/{id}/nachrichten`: Standardgröße 50, maximal 100. Seite 0 enthält die neuesten Nachrichten; weitere Seiten ältere Nachrichten. Innerhalb einer Seite ist die Ausgabe chronologisch, bei gleichem Zeitstempel entscheidet die Nachrichten-ID. Ungültige Pagination liefert `400`; außerhalb des Bereichs ist `content` leer.
-- Der GET-Endpoint ändert keinen Lesestatus. `PATCH /api/unterhaltungen/{id}/gelesen` (aktueller Umsetzungsschritt) markiert alle noch ungelesenen Nachrichten des anderen Teilnehmers in der Unterhaltung, nicht nur die angezeigte Seite. Erfolg: `204 No Content`, auch wenn keine Zeile zu aktualisieren ist. Eigene Nachrichten, andere Unterhaltungen und Aktivitätszeitpunkt bleiben unverändert. Wiederholte Anfragen sind bei unverändertem Nachrichtenbestand idempotent. Der PATCH erfordert Authentifizierung und CSRF; bestehende Unterhaltungen inaktiver Anzeigen bleiben zugänglich.
+- Der GET-Endpoint ändert keinen Lesestatus. `PATCH /api/unterhaltungen/{id}/gelesen` markiert alle noch ungelesenen Nachrichten des anderen Teilnehmers in der Unterhaltung, nicht nur die angezeigte Seite. Erfolg: `204 No Content`, auch wenn keine Zeile zu aktualisieren ist. Eigene Nachrichten, andere Unterhaltungen und Aktivitätszeitpunkt bleiben unverändert. Wiederholte Anfragen sind bei unverändertem Nachrichtenbestand idempotent. Der PATCH erfordert Authentifizierung und CSRF; bestehende Unterhaltungen inaktiver Anzeigen bleiben zugänglich.
 - `POST /api/unterhaltungen/{id}/nachrichten`: `201 Created` ohne Body, `inhalt` verpflichtend, Absender aus der Session, `gelesen = false`, Zugriff auch bei geschlossener oder gelöschter Anzeige. Kein Anlegen neuer Unterhaltungen.
 - Versand und Aktualisierung von `unterhaltungen.aktualisiert_am` erfolgen atomar. `GREATEST` verhindert rückläufige Aktivitätszeitpunkte. Auch beim Start mit erster Nachricht wird die Aktivitätszeit entsprechend aktualisiert.
 - Jede erfolgreiche reguläre Send-Anfrage speichert eine Nachricht. Idempotency Keys sind nicht Teil dieses Schrittes.
@@ -198,32 +198,28 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 
 ## Aktueller Arbeitsschritt
 
-Das Nachrichtenmodul wird mit der Lesestatus-Aktualisierung vervollständigt.
+Backend Review & Security Review, Teil 12.1: Authentifizierung und Passwortsicherheit.
 
-Bereits implementiert und durch die Testberichte bestätigt:
+- Befund im ZIP (7): `RegistrierungRequest` und `AnmeldungRequest` erlauben 8–100 Zeichen, `PasswordConfig` nutzt BCrypt. Eine zulässige Zeichenanzahl kann mehr als 72 UTF-8-Bytes ergeben.
+- Befund im ZIP (7): `AnmeldungService` bricht bei unbekannter E-Mail vor der aufwendigen Passwortprüfung ab. Die HTTP-Fehler sind zwar gleich, aber ein Laufzeitunterschied ist möglich.
+- Ziel: `common.validation.Utf8MaxBytes` und `Utf8MaxBytesValidator` erstellen; beide Auth-DTOs auf Mindestlänge 8 und Höchstgrenze 72 UTF-8-Bytes umstellen. Die Passwortbestätigung behält dieselben Grenzen. Kein Trimmen oder Kürzen.
+- Ziel: Dummy-Hash im Konstruktor des `AnmeldungService` einmalig mit dem vorhandenen `PasswordEncoder` erzeugen und für unbekannte Benutzer `matches` aufrufen. Erfolgreiche Anmeldung setzt immer einen real vorhandenen Benutzer voraus.
+- Frontend: `validation.ts` und Hinweis in `AuthPage.tsx` mit der Bytegrenze synchronisieren; Mock API verwendet die gleichen Zod-Schemas. Passwortvalidierung, HTTP-Grenzen, einheitliche Login-Fehler und die Dummy-Prüfung testen.
+- Keine Änderung von Session-/CSRF-Mechanismus, BCrypt-Algorithmus, gespeicherten Hashes oder Schema. Die neue Regel ist an der validierten HTTP-Grenze wirksam; direkte Service-Aufrufe müssen gültige DTOs liefern.
+- Teststatus: ausstehend; nach Erfolg tatsächliche Zahlen aus Maven/Vitest übernehmen.
 
-- `POST /api/anzeigen/{anzeigeId}/unterhaltungen`
-- `GET /api/unterhaltungen`
-- `GET /api/unterhaltungen/{id}`
-- `GET /api/unterhaltungen/{id}/nachrichten`
-- `POST /api/unterhaltungen/{id}/nachrichten`
-
-Aktuell umzusetzen: `PATCH /api/unterhaltungen/{id}/gelesen`.
-
-- `NachrichtRepository.markiereAlsGelesen(...)`: gezielter JPQL-Bulk-UPDATE nach Unterhaltungs-ID, ID des anderen Teilnehmers und ungelesenem Zustand.
-- `NachrichtService.nachrichtenAlsGelesenMarkieren(...)`: Transaktion, zentrale Teilnehmerprüfung, Ermittlung des anderen Teilnehmers anhand der Session und UPDATE.
-- `NachrichtController`: gemeinsamer Basispfad `/api/unterhaltungen/{unterhaltungId:[0-9]+}`, GET und POST unter `/nachrichten`, PATCH unter `/gelesen`; bestehende öffentliche URLs bleiben unverändert.
-- Integrationstests für beide Rollen, Isolation, idempotente Wiederholung, Gäste, veraltete Session, CSRF, fehlende Unterhaltung, manipulierte Benutzer-ID, inaktive Anzeigen und später neu gesendete Nachrichten.
-- Mock API und Client enthalten die Lesestatus-Operation bereits. Zusätzliches Komma im Mock-Handler korrigieren; Frontend-Test, Lint und Build erneut ausführen.
-- Teststatus für diesen Schritt: ausstehend; nach Erfolg die tatsächliche Testanzahl und den Umsetzungsschritt bestätigen.
+---
 
 ## Nächster Schritt
 
-1. Lesestatus-Aktualisierung fertigstellen und alle Tests ausführen.
-2. Backend Review und Security Review: sämtliche MVP-Endpunkte, Berechtigungen, Validierung, Fehlerbehandlung, Transaktionen, Datenintegrität, Testabdeckung und Produktionskonfiguration prüfen.
-3. Frontend mit dem echten Backend verbinden und die Ende-zu-Ende-Flows testen.
-4. Laden älterer Nachrichten in der UI ergänzen und Lesestatus-Synchronisation prüfen.
-5. MVP vorbereiten.
+1. Review 12.1: Passwortgrenzen und Login-Härtung implementieren, Backend- und Frontend-Tests, Lint und Build ausführen; dann committen.
+2. Review 12.2: Datenbank, Query-Performance, Indexe, Pagination, Transaktionen, Datenintegrität, Testfixtures und Open Session in View prüfen.
+3. Review 12.3: Production-Konfiguration, Session-/Cookie-/CORS-Sicherheit, Secrets, Rate Limiting und Passwortpolitik für Release.
+4. Review 12.4: abschließender Backend- und Security-Review, Abhängigkeiten und Testabdeckung.
+5. Echte Frontend-Backend-Integration, Ende-zu-Ende-Flows, ältere Nachrichtenseiten und Lesestatus-Synchronisation.
+6. MVP vorbereiten.
+
+---
 
 ## Offene Entscheidungen
 
@@ -231,12 +227,20 @@ Aktuell umzusetzen: `PATCH /api/unterhaltungen/{id}/gelesen`.
 - Reihenfolge der Nachrichtenseiten ist festgelegt. Die UI für ältere Seiten fehlt noch; Cursor-Pagination bleibt eine spätere Option (Offset-Pagination kann bei neuen Nachrichten Seiten verschieben).
 - Die reguläre Send-Anfrage ist nicht idempotent; keine automatische Wiederholung ohne gesondertes Konzept zur Deduplizierung.
 - Echte Frontend-Backend-Integration und Lesestatus-Synchronisation sind offen. Der PATCH markiert im MVP die ganze Unterhaltung, einschließlich nicht geladener Seiten und eventuell zwischen GET und PATCH eingegangener Nachrichten. Ein Lesewasserzeichen für tatsächlich gesehene Nachrichten bleibt eine spätere Erweiterung. Die UI soll beim Integrationsreview auch neu eingehende ungelesene Nachrichten und die Invalidierung des Nachrichtencaches zuverlässig behandeln.
-- Vor Veröffentlichung: BCrypt-Eingabegrenze (72 Bytes), Rate Limiting, Produktions-/Cookie-/CORS-Konfiguration und Geheimnisverwaltung überprüfen.
+- Review 12.1: Bytegrenze für BCrypt und Laufzeit-Härtung sind geplant. Die Mindestlänge 8 bleibt vorerst bestehen; stärkere Passwortpolitik (insbesondere ohne MFA), kompromittierte Passwörter und eine spätere Migration auf Argon2id vor Veröffentlichung bewerten. Legacy-Konten mit früher akzeptierten Passwörtern über 72 Bytes wären vor einer Umstellung gesondert zu behandeln.
+- Die Registrierung liefert weiterhin 409 für bekannte E-Mails; vollständiger Schutz vor Kontoenumeration ist damit nicht erreicht. Rate Limiting, Produktions-/Cookie-/CORS-Konfiguration und Geheimnisverwaltung bleiben offen.
 - Andere fachliche Dokumente (`domaenenmodell.md`, `datenbankentwurf.md`, `frontend-vorgaben.md`, `user-flows.md`) auf Übereinstimmung mit der Regel „Unterhaltung mit erster Nachricht“ prüfen; in diesem Aktualisierungsschritt wurden nur API Contract und Project Context bearbeitet.
 
 ---
 
 ## Änderungsprotokoll
+
+### 2026-12-10 – Lesestatus abgenommen; Beginn Security-Review 12.1
+
+- Entwickler bestätigt sämtliche Tests des Lesestatus-Schritts als erfolgreich. Aktuelle Sourcecode-Version und genaue Gesamtzahl noch nicht erneut vorgelegt.
+- Im ZIP (7) Inkonsistenz zwischen BCrypt und erlaubter Passwortlänge sowie potenziellen Login-Laufzeitunterschied festgestellt.
+- Zielvertrag für UTF-8-Bytegrenze, generischen Login-Fehler und Dummy-Hash-Prüfung präzisiert. Implementierung und Testabnahme der neuen Änderungen stehen noch aus.
+- Review in Authentifizierung, Datenbank/Performance, Production-Konfiguration und abschließenden Review aufgeteilt.
 
 ### 2026-12-09 – Nachrichtenversand abgenommen; Lesestatus als nächster Schritt
 
