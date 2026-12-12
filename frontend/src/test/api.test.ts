@@ -59,6 +59,29 @@ describe('Vertragsregeln der Mock API', () => {
         zweiteSeite.content.map((m) => m.id),
     ).toEqual([1, 2, 3, 4, 5]);
   });
+  it.each(['oeffentlich', 'meine'])(
+      'lehnt zu große Anzeigen-Offsets ab: %s',
+      async (liste) => {
+        db.sessionId = 1;
+
+        const query = 'page=2147483647&size=50';
+
+        const anfrage =
+            liste === 'meine'
+                ? api.meine(query)
+                : api.anzeigen(query);
+
+        await expect(anfrage).rejects.toMatchObject({
+          status: 400,
+          details: {
+            code: 'VALIDATION_ERROR',
+            fieldErrors: {
+              page: 'Die Seitennummer ist zu groß.',
+            },
+          },
+        });
+      },
+  );
 
   it('erlaubt geschlossene Details nur Beteiligten und verweigert immer neue Starts', async () => {
     db.sessionId = 3;

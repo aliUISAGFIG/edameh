@@ -216,6 +216,17 @@ function paginated<T>(
         'Ungültige Seitenauswahl.',
     );
 
+  if (page * size > 2147483647) {
+    throw new Failure(
+        400,
+        'VALIDATION_ERROR',
+        'Die Eingabedaten sind ungültig.',
+        {
+          page: 'Die Seitennummer ist zu groß.',
+        },
+    );
+  }
+
   return {
     content: items.slice(page * size, (page + 1) * size),
     page,
@@ -904,15 +915,6 @@ export const handlers = [
         100,
     );
 
-    if (seite.page * seite.size > 2147483647) {
-      fail(
-          400,
-          'VALIDATION_ERROR',
-          'Die Seitennummer ist zu groß.',
-      );
-    }
-
-    // Gibt die Nachrichten innerhalb der Seite chronologisch aus.
     return HttpResponse.json({
       ...seite,
       content: seite.content.reverse(),

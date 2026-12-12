@@ -362,7 +362,7 @@ public class AnzeigeService {
         return anzeige;
     }
 
-    //pagination
+
     private PageRequest erstellePageRequest(
             int page,
             int size,
@@ -379,6 +379,14 @@ public class AnzeigeService {
             throw new AnzeigeEingabeException(
                     "size",
                     "Die Seitengröße muss zwischen 1 und 50 liegen."
+            );
+        }
+
+        if ((long) page * size > Integer.MAX_VALUE) {
+
+            throw new AnzeigeEingabeException(
+                    "page",
+                    "Die Seitennummer ist zu groß."
             );
         }
 
